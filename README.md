@@ -16,12 +16,15 @@
 
 ## Quick Start
 
-Complete both steps for full protection:
+Complete these steps in order:
 
-1. **Install the Userscript**
-   Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/), then [**install AakScript X (v4.5.0)**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js).
+1. **Install an Ad Blocker**
+   Install [uBlock Origin](https://ublockorigin.com/) or [AdGuard](https://adguard.com/).
 
-2. **Subscribe to the Filter List**
+2. **Install a UserScript Manager & AakScript X**
+   Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/), then [**install AakScript X**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js).
+
+3. **Subscribe to the Filter List**
    Click **Subscribe** on the [Landing Page](https://m0ofex.github.io/AakEliteX/), or paste this URL into your adblocker's custom filter lists:
    ```text
    https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakEliteX-filters.txt
