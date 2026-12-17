@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.6.2
+// @version      4.6.3
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -207,6 +207,13 @@
             let tries = 0;
             const timer = setInterval(() => {
                 tries++;
+                const overlay = [...document.querySelectorAll('div')].find(
+                    el => el.style?.zIndex && (el.textContent || '').toLowerCase().includes('you are using an adblocker')
+                );
+                if (overlay) {
+                    log('Removing Aternos overlay');
+                    overlay.remove();
+                }
                 const btn = [...document.querySelectorAll('div, button, a')].find(
                     el => el.children.length <= 1 && (el.textContent || '').trim().toLowerCase() === 'continue with adblocker anyway'
                 );
@@ -214,7 +221,7 @@
                     log('Clicking native continue button on', host);
                     btn.click();
                     clearInterval(timer);
-                } else if (tries >= 20) {
+                } else if (overlay || tries >= 20) {
                     clearInterval(timer);
                 }
             }, 500);
