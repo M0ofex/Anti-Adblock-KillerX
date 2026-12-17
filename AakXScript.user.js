@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.5
+// @version      4.5.6
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -347,7 +347,7 @@
     };
 
     GM_addStyle(`
-        [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"], dialog.adblock, #adblock-message, .fc-ab-root, .tp-modal, .tp-backdrop {
+        [data-aak-nuked="1"], [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"], dialog.adblock, #adblock-message, .fc-ab-root, .tp-modal, .tp-backdrop {
             display: none !important;
             visibility: hidden !important;
             pointer-events: none !important;
