@@ -184,22 +184,28 @@
         return;
     }
 
-    if (host === 'aternos.org' || host.endsWith('.aternos.org')) {
+    // Sites with aggressive anti-tamper freeze loops (e.g. Aternos) that offer a native bypass button
+    if (/(^|\.)aternos\.org$/i.test(host)) {
+        const tryContinue = () => {
+            injectDashboard();
+            let tries = 0;
+            const timer = setInterval(() => {
+                tries++;
+                const btn = [...document.querySelectorAll('div, button, a')].find(
+                    el => el.children.length <= 1 && (el.textContent || '').trim().toLowerCase() === 'continue with adblocker anyway'
+                );
+                if (btn) {
+                    log('Clicking native continue button on', host);
+                    btn.click();
+                    clearInterval(timer);
+                } else if (tries >= 20) {
+                    clearInterval(timer);
+                }
+            }, 500);
+        };
         document.readyState === 'loading'
-            ? document.addEventListener('DOMContentLoaded', injectDashboard)
-            : injectDashboard();
-        let tries = 0;
-        const t = setInterval(() => {
-            if (++tries > 20) return clearInterval(t);
-            const btn = [...document.querySelectorAll('div, button, a')].find(
-                el => el.children.length <= 1 && el.textContent?.trim().toLowerCase() === 'continue with adblocker anyway'
-            );
-            if (btn) {
-                log('Aternos bypass button clicked');
-                btn.click();
-                clearInterval(t);
-            }
-        }, 500);
+            ? document.addEventListener('DOMContentLoaded', tryContinue)
+            : tryContinue();
         return;
     }
 
