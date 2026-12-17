@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.9
+// @version      4.6.0
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -219,23 +219,6 @@
         });
     } catch (e) {
         log('Global bait assign failed:', e.message);
-    }
-
-    // Protect bait elements (e.g. .adsbox) from reporting 0 height
-    const origOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')?.get;
-    if (origOffsetHeight) {
-        try {
-            Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-                configurable: true,
-                get() {
-                    const h = origOffsetHeight.call(this);
-                    if (h === 0 && typeof this.className === 'string' && /\b(adsbox|ad-banner|ad_unit|pub_300x250|textads)\b/i.test(this.className)) {
-                        return 1;
-                    }
-                    return h;
-                }
-            });
-        } catch (e) {}
     }
 
     const DB = {

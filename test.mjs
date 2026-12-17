@@ -129,15 +129,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
     assert.equal(called, true, 'BlockAdBlock onNotDetected should fire');
 }
 
-// 2. .adsbox bait height protection
-{
-    const { win } = runScript();
-    const bait = new win.HTMLElement();
-    bait.className = 'adsbox';
-    assert.equal(bait.offsetHeight, 1, 'Hidden .adsbox should report offsetHeight 1');
-}
-
-// 3. Framework selector nuking + scroll recovery + per-site learning
+// 2. Framework selector nuking + scroll recovery + per-site learning
 {
     const store = {};
     const { removed, bodyEl } = runScript({
