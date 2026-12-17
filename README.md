@@ -4,7 +4,7 @@
 
 **Heuristic anti-adblock & soft-paywall bypass.**
 
-[![Version](https://img.shields.io/badge/version-4.4.0-4361ee?style=flat-square)](https://github.com/M0ofex/Anti-Adblock-KillerX)
+[![Version](https://img.shields.io/badge/version-4.5.0-4361ee?style=flat-square)](https://github.com/M0ofex/Anti-Adblock-KillerX)
 [![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-4cc9f0?style=flat-square)](https://github.com/M0ofex/Anti-Adblock-KillerX/pulls)
 
@@ -19,7 +19,7 @@
 Complete both steps for full protection:
 
 1. **Install the Userscript**
-   Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/), then [**install AakScript X**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js).
+   Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/), then [**install AakScript X (v4.5.0)**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js).
 
 2. **Subscribe to the Filter List**
    Click **Subscribe** on the [Landing Page](https://m0ofex.github.io/AakEliteX/), or paste this URL into your adblocker's custom filter lists:
@@ -34,10 +34,10 @@ Complete both steps for full protection:
 
 ## Features
 
-- **Heuristic Overlay Removal** — Detects fixed anti-adblock modals by behavior, `z-index`, and Arabic/English keywords.
-- **Stealth Cloaking** — Spoofs `document.referrer` and sets common ad-ready flags (`canRunAds`, `isAdblockerActive`, `adsAllowed`).
-- **Scroll & Paywall Recovery** — Restores page scrolling and strips blocking classes (`no-scroll`, `blocked`, `adblock-active`).
-- **Built-in Settings (`⚙️`)** — Live floating menu at the bottom-right of any page.
+- **Heuristic Overlay Removal** — Detects fixed anti-adblock modals by behavior, viewport coverage, `z-index`, and Arabic/English keywords.
+- **Framework Neutralization** — Stubs `BlockAdBlock` / `FuckAdBlock`, removes Google Funding Choices & Piano overlays, and protects `.adsbox` bait elements.
+- **Per-Site Learning** — Automatically remembers detected overlay selectors per domain (or via 1-click **Pick Overlay**) for instant removal on future visits.
+- **Stealth Cloaking & Scroll Recovery** — Spoofs `document.referrer`, restores scrolling, and strips blocking classes.
 
 ---
 
@@ -49,6 +49,8 @@ Complete both steps for full protection:
 | **Referrer Spoof** | Sets `document.referrer` to `https://t.co/` for soft-paywall bypasses. |
 | **Strict Mode** | Lowers overlay `z-index` threshold, widens keyword matching, and removes `blur` filters. |
 | **Debug Logs** | Prints `[Elite X]` diagnostics to the browser DevTools console. |
+| **Whitelist Site** | Disables protection on the current domain only. |
+| **Pick Overlay / Reset** | Click any missed overlay to hide and remember it for that domain, or reset learned rules. |
 
 ---
 

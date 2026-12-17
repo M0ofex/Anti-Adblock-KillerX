@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const scriptSource = fs.readFileSync(new URL('./AakXScript.user.js', import.meta.url), 'utf8');
+
+function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
+    const removed = [];
+    const addedStyles = [];
+    const listeners = {};
+    const makeClassList = (arr) => {
+        const s = new Set(arr);
+        return {
+            contains: (c) => s.has(c),
+            remove: (c) => s.delete(c),
+            has: (c) => s.has(c),
+            [Symbol.iterator]: () => s.values()
+        };
+    };
+    const classSet = makeClassList(['no-scroll', 'blocked']);
+
+    const makeEl = (spec) => ({
+        nodeType: 1,
+        tagName: (spec.tagName || 'DIV').toUpperCase(),
+        id: spec.id || '',
+        className: spec.className || '',
+        classList: makeClassList((spec.className || '').split(/\s+/).filter(Boolean)),
+        innerText: spec.innerText || '',
+        children: spec.children || [],
+        style: {},
+        attrs: {},
+        setAttribute(k, v) { this.attrs[k] = v; },
+        remove() { removed.push(this); },
+        closest(sel) {
+            if (sel.includes('#aak-root') && this.id === 'aak-root') return this;
+            if (spec.closestMatch && sel.includes(spec.closestMatch)) return this;
+            return null;
+        },
+        getBoundingClientRect() { return spec.rect || { width: 800, height: 600 }; },
+        querySelectorAll(sel) {
+            return elObjs.filter(el => {
+                if (sel === '*') return true;
+                return sel.split(',').some(s => {
+                    s = s.trim();
+                    if (s.startsWith('.')) return el.classList.has(s.slice(1));
+                    if (s.startsWith('#')) return el.id === s.slice(1);
+                    return false;
+                });
+            });
+        }
+    });
+
+    const elObjs = elements.map(makeEl);
+    const bodyEl = {
+        nodeType: 1,
+        id: 'body',
+        classList: classSet,
+        style: {},
+        appended: [],
+        appendChild(n) { this.appended.push(n); },
+        querySelectorAll(sel) { return makeEl({}).querySelectorAll(sel); }
+    };
+
+    const doc = {
+        readyState: 'complete',
+        referrer: 'https://google.com/',
+        documentElement: { nodeType: 1, classList: makeClassList(['no-scroll']) },
+        body: bodyEl,
+        createElement(tag) {
+            return { id: '', tagName: tag.toUpperCase(), innerHTML: '', style: {} };
+        },
+        getElementById(id) {
+            if (id === 'aak-root') return bodyEl.appended.find(n => n.id === 'aak-root') || null;
+            return { style: { display: 'none' }, checked: true, textContent: '', onclick: null };
+        },
+        addEventListener(ev, fn) { listeners[ev] = fn; }
+    };
+
+    function HTMLElement() {}
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+        configurable: true,
+        get() { return 0; }
+    });
+
+    const win = {
+        location: { hostname: host, reload() {} },
+        innerWidth: 1000,
+        innerHeight: 800,
+        document: doc,
+        HTMLElement,
+        MutationObserver: class { observe() {} },
+        requestAnimationFrame: (fn) => fn(),
+        getComputedStyle: (el) => el._style || { position: 'fixed', zIndex: '2000' },
+        setTimeout,
+        console,
+        GM_addStyle: (css) => addedStyles.push(css),
+        GM_getValue: (k, def) => (k in store ? store[k] : def),
+        GM_setValue: (k, v) => { store[k] = v; }
+    };
+    win.window = win;
+
+    vm.runInNewContext(scriptSource, win);
+    return { win, doc, bodyEl, store, removed, addedStyles, elObjs };
+}
+
+// 1. Bait globals & BlockAdBlock stub
+{
+    const { win } = runScript();
+    assert.equal(win.canRunAds, true);
+    assert.equal(win.isAdblockerActive, false);
+    assert.equal(win.adsAllowed, true);
+    assert.equal(win.document.referrer, 'https://t.co/');
+    let called = false;
+    win.blockAdBlock.onNotDetected(() => { called = true; });
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(called, true, 'BlockAdBlock onNotDetected should fire');
+}
+
+// 2. .adsbox bait height protection
+{
+    const { win } = runScript();
+    const bait = new win.HTMLElement();
+    bait.className = 'adsbox';
+    assert.equal(bait.offsetHeight, 1, 'Hidden .adsbox should report offsetHeight 1');
+}
+
+// 3. Framework selector nuking + scroll recovery + per-site learning
+{
+    const store = {};
+    const { removed, bodyEl } = runScript({
+        store,
+        host: 'news.test',
+        elements: [
+            { className: 'fc-ab-root', innerText: 'Please disable adblock' },
+            { className: 'tp-modal', innerText: 'Subscribe to read' },
+            { className: 'ar-wall', innerText: 'يرجى تعطيل برنامج حظر الإعلانات', closestMatch: 'adblock' }
+        ]
+    });
+    assert.ok(removed.some(e => e.classList.has('fc-ab-root')), 'Should nuke .fc-ab-root');
+    assert.ok(removed.some(e => e.classList.has('tp-modal')), 'Should nuke .tp-modal');
+    assert.equal(bodyEl.classList.has('no-scroll'), false, 'Should remove no-scroll class');
+}
+
+// 4. Disabled / whitelisted state still injects dashboard without ReferenceError
+{
+    const { bodyEl, addedStyles } = runScript({ store: { aak_enabled: false } });
+    assert.equal(addedStyles.length, 0, 'Disabled mode should not inject bypass CSS');
+    assert.ok(bodyEl.appended.some(n => n.id === 'aak-root'), 'Dashboard should still mount when disabled');
+
+    const wl = runScript({ store: { aak_whitelist: ['safe.test'] }, host: 'safe.test' });
+    assert.equal(wl.addedStyles.length, 0, 'Whitelisted site should not inject bypass CSS');
+    assert.ok(wl.bodyEl.appended.some(n => n.id === 'aak-root'), 'Dashboard should still mount when whitelisted');
+}
+
+console.log('All Anti-Adblock Elite X tests passed.');

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.4.0
+// @version      4.5.0
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
-// @description  bypass for Adblock detectors and soft paywalls.
+// @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
 // @license      MIT
 // @match        *://*/*
@@ -17,85 +17,60 @@
 (function() {
     'use strict';
 
-    // 1. CONFIGURATION & STATE
+    const host = location.hostname || 'local';
+    const learnedMap = GM_getValue('aak_learned', {});
+    const whitelist = GM_getValue('aak_whitelist', []);
+
     const config = {
         enabled: GM_getValue('aak_enabled', true),
         spoof: GM_getValue('aak_spoof', true),
         strict: GM_getValue('aak_strict', false),
-        debug: GM_getValue('aak_debug', false)
+        debug: GM_getValue('aak_debug', false),
+        whitelisted: whitelist.includes(host)
     };
 
     const log = (...args) => {
         if (config.debug) console.log('[Elite X]', ...args);
     };
 
-    if (!config.enabled) {
-        document.readyState === 'loading'
-            ? document.addEventListener('DOMContentLoaded', () => injectDashboard())
-            : injectDashboard();
-        return;
-    }
-
-    // 2. CLOAKING & BAIT
-    if (config.spoof) {
-        try {
-            Object.defineProperty(document, 'referrer', { get: () => "https://t.co/", configurable: true });
-            log('Referrer spoofed');
-        } catch (e) {
-            log('Referrer spoof blocked:', e.message);
-        }
-    }
-    Object.assign(window, { canRunAds: true, isAdblockerActive: false, adsAllowed: true });
-
-    const DB = {
-        selectors: [
-            '.adblock', '.paywall', '#paywall',
-            '.fc-ab-root', '.tp-modal',
-            '.ignielAdBlock', '.adblock-outer', '.adblock-inner'
-        ],
-        keys: ['adblock', 'whitelist', 'supporting ads', 'subscribe to read', 'disable your ad', 'حظر الإعلانات'] // أضفنا الكلمة بالعربية
+    const buildSelector = (el) => {
+        if (!el || el === document.body || el === document.documentElement) return null;
+        if (el.id && /^[A-Za-z_][\w-]*$/.test(el.id)) return `#${el.id}`;
+        const classes = [...(el.classList || [])].filter(c => /^[A-Za-z_][\w-]{1,40}$/.test(c));
+        if (classes.length) return `${el.tagName.toLowerCase()}.${classes.slice(0, 2).join('.')}`;
+        return null;
     };
 
-    const tech = {
-        fixUI: () => {
-            ['no-scroll', 'blocked', 'adblock-active'].forEach(cls => {
-                if (document.documentElement?.classList.contains(cls)) document.documentElement.classList.remove(cls);
-                if (document.body?.classList.contains(cls)) document.body.classList.remove(cls);
-            });
-        },
-        isEvil: (el) => {
-            if (!el || el.nodeType !== 1) return false;
-            const style = window.getComputedStyle(el);
-            const zIndex = parseInt(style.zIndex, 10) || 0;
-            const minZ = config.strict ? 100 : 999;
-            if (zIndex <= minZ || style.position !== 'fixed') return false;
-            const text = (el.innerText || '').toLowerCase();
-            return DB.keys.some(k => text.includes(k));
-        },
-        nuke: (el) => {
-            if (!el || el === document.body || el === document.documentElement || el.closest?.('#aak-root')) return;
-            log('Nuked:', el.tagName, el.className || el.id || '');
-            el.style.display = 'none';
-            el.setAttribute('aria-hidden', 'true');
-            requestAnimationFrame(() => el.remove());
-        }
+    const learnSelector = (el) => {
+        const sel = buildSelector(el);
+        if (!sel) return;
+        const list = Array.isArray(learnedMap[host]) ? learnedMap[host] : [];
+        if (list.includes(sel)) return;
+        learnedMap[host] = [...list.slice(-9), sel];
+        GM_setValue('aak_learned', learnedMap);
+        log('Learned selector for', host, ':', sel);
     };
 
-    // 3. SETTINGS DASHBOARD INJECTION
     function injectDashboard() {
-        if (!document.body) return;
+        if (!document.body || document.getElementById('aak-root')) return;
+        const learnedCount = (learnedMap[host] || []).length;
         const dash = document.createElement('div');
         dash.id = 'aak-root';
         dash.innerHTML = `
-            <div id="aak-dash" style="display:none; position:fixed; top:50px; right:50px; width:300px; background:#1e293b; color:white; border:1px solid #4361ee; border-radius:12px; z-index:999999; padding:20px; font-family:sans-serif; font-size:14px; line-height:1.4; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-                <h3 style="color:#4cc9f0; margin:0 0 15px 0; font-size:16px;">Elite X Settings</h3>
-                <label style="display:block; margin-bottom:10px; cursor:pointer;"><input type="checkbox" id="c-en" ${config.enabled?'checked':''}> Enable Protection</label>
-                <label style="display:block; margin-bottom:10px; cursor:pointer;"><input type="checkbox" id="c-sp" ${config.spoof?'checked':''}> Referrer Spoof</label>
-                <label style="display:block; margin-bottom:10px; cursor:pointer;"><input type="checkbox" id="c-st" ${config.strict?'checked':''}> Strict Mode</label>
-                <label style="display:block; margin-bottom:15px; cursor:pointer;"><input type="checkbox" id="c-db" ${config.debug?'checked':''}> Debug Logs</label>
+            <div id="aak-dash" style="display:none; position:fixed; top:50px; right:20px; width:300px; background:#1e293b; color:white; border:1px solid #4361ee; border-radius:12px; z-index:2147483647; padding:18px; font-family:sans-serif; font-size:14px; line-height:1.4; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+                <h3 style="color:#4cc9f0; margin:0 0 12px 0; font-size:16px;">Elite X Settings</h3>
+                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-en" ${config.enabled ? 'checked' : ''}> Enable Protection</label>
+                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-sp" ${config.spoof ? 'checked' : ''}> Referrer Spoof</label>
+                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-st" ${config.strict ? 'checked' : ''}> Strict Mode</label>
+                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-db" ${config.debug ? 'checked' : ''}> Debug Logs</label>
+                <label style="display:block; margin-bottom:12px; cursor:pointer;"><input type="checkbox" id="c-wl" ${config.whitelisted ? 'checked' : ''}> Whitelist ${host}</label>
+                <div style="display:flex; gap:8px; margin-bottom:8px;">
+                    <button id="s-pick" type="button" style="flex:1; background:#0f172a; color:#4cc9f0; border:1px solid #4cc9f0; padding:7px; border-radius:5px; cursor:pointer; font-size:12px;">Pick Overlay</button>
+                    <button id="s-rst" type="button" style="flex:1; background:#0f172a; color:#f8fafc; border:1px solid #475569; padding:7px; border-radius:5px; cursor:pointer; font-size:12px;">Reset (${learnedCount})</button>
+                </div>
                 <button id="s-sav" type="button" style="width:100%; background:#4361ee; color:white; border:none; padding:8px; border-radius:5px; cursor:pointer; font-weight:bold;">Save & Reload</button>
             </div>
-            <button id="s-tog" type="button" aria-label="Elite X Settings" style="position:fixed; bottom:20px; right:20px; z-index:999999; background:#4361ee; color:white; border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3);">⚙️</button>
+            <button id="s-tog" type="button" aria-label="Elite X Settings" style="position:fixed; bottom:20px; right:20px; z-index:2147483647; background:#4361ee; color:white; border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3);">⚙️</button>
         `;
         document.body.appendChild(dash);
 
@@ -103,35 +78,195 @@
             const d = document.getElementById('aak-dash');
             d.style.display = d.style.display === 'none' ? 'block' : 'none';
         };
+
+        document.getElementById('s-rst').onclick = () => {
+            delete learnedMap[host];
+            GM_setValue('aak_learned', learnedMap);
+            document.getElementById('s-rst').textContent = 'Reset (0)';
+            log('Cleared learned rules for', host);
+        };
+
+        document.getElementById('s-pick').onclick = () => {
+            document.getElementById('aak-dash').style.display = 'none';
+            let prevEl = null;
+            let prevOutline = '';
+            const cleanup = () => {
+                if (prevEl) prevEl.style.outline = prevOutline;
+                document.body.style.cursor = '';
+                document.removeEventListener('mouseover', onOver, true);
+                document.removeEventListener('click', onPick, true);
+                document.removeEventListener('keydown', onKey, true);
+            };
+            const onOver = (e) => {
+                if (e.target.closest?.('#aak-root')) return;
+                if (prevEl) prevEl.style.outline = prevOutline;
+                prevEl = e.target;
+                prevOutline = prevEl.style.outline;
+                prevEl.style.outline = '2px solid #ef4444';
+            };
+            const onPick = (e) => {
+                if (e.target.closest?.('#aak-root')) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const target = e.target;
+                cleanup();
+                learnSelector(target);
+                target.style.display = 'none';
+                target.remove();
+            };
+            const onKey = (e) => { if (e.key === 'Escape') cleanup(); };
+            document.body.style.cursor = 'crosshair';
+            document.addEventListener('mouseover', onOver, true);
+            document.addEventListener('click', onPick, true);
+            document.addEventListener('keydown', onKey, true);
+        };
+
         document.getElementById('s-sav').onclick = () => {
             GM_setValue('aak_enabled', document.getElementById('c-en').checked);
             GM_setValue('aak_spoof', document.getElementById('c-sp').checked);
             GM_setValue('aak_strict', document.getElementById('c-st').checked);
             GM_setValue('aak_debug', document.getElementById('c-db').checked);
+            const wlChecked = document.getElementById('c-wl').checked;
+            const nextWl = wlChecked
+                ? [...new Set([...whitelist, host])]
+                : whitelist.filter(h => h !== host);
+            GM_setValue('aak_whitelist', nextWl);
             location.reload();
         };
+    }
+
+    if (!config.enabled || config.whitelisted) {
+        document.readyState === 'loading'
+            ? document.addEventListener('DOMContentLoaded', injectDashboard)
+            : injectDashboard();
+        return;
+    }
+
+    // 2. CLOAKING, BAIT & FRAMEWORK NEUTRALIZATION
+    if (config.spoof) {
+        try {
+            Object.defineProperty(document, 'referrer', { get: () => 'https://t.co/', configurable: true });
+            log('Referrer spoofed');
+        } catch (e) {
+            log('Referrer spoof blocked:', e.message);
+        }
+    }
+
+    const noop = () => {};
+    const babStub = {
+        onDetected: () => babStub,
+        onNotDetected: (fn) => { if (typeof fn === 'function') setTimeout(fn, 0); return babStub; },
+        on: (detected, fn) => (!detected && typeof fn === 'function' ? setTimeout(fn, 0) : null, babStub),
+        check: noop,
+        emitEvent: noop,
+        setOption: noop,
+        clearEvent: noop
     };
 
-    // 2. THE IMPROVED ENGINE
+    try {
+        Object.assign(window, {
+            canRunAds: true,
+            isAdblockerActive: false,
+            adsAllowed: true,
+            adBlockEnabled: false,
+            isAdBlockActive: false,
+            adsBlocked: false,
+            blockAdBlock: babStub,
+            fuckAdBlock: babStub,
+            sniffAdBlock: babStub
+        });
+    } catch (e) {
+        log('Global bait assign failed:', e.message);
+    }
+
+    // Protect bait elements (e.g. .adsbox) from reporting 0 height
+    const origOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')?.get;
+    if (origOffsetHeight) {
+        try {
+            Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+                configurable: true,
+                get() {
+                    const h = origOffsetHeight.call(this);
+                    if (h === 0 && typeof this.className === 'string' && /\b(adsbox|ad-banner|ad_unit|pub_300x250|textads)\b/i.test(this.className)) {
+                        return 1;
+                    }
+                    return h;
+                }
+            });
+        } catch (e) {}
+    }
+
+    const DB = {
+        selectors: [
+            '.fc-ab-root', '.fc-dialog-overlay',
+            '.tp-modal', '.tp-backdrop',
+            '.ignielAdBlock', '.adblock-outer', '.adblock-inner',
+            '.adblock-modal', '.adblock-overlay', '.adblock-backdrop', '.adblock-popup',
+            '#adblock-overlay', '#paywall', '.paywall-modal'
+        ],
+        keys: [
+            'adblock', 'ad blocker', 'ad-blocker', 'whitelist',
+            'supporting ads', 'subscribe to read', 'disable your ad', 'turn off your ad',
+            'حظر الإعلانات', 'تعطيل برنامج', 'مانع الإعلانات'
+        ]
+    };
+
+    const tech = {
+        fixUI: () => {
+            ['no-scroll', 'blocked', 'adblock-active', 'tp-modal-open'].forEach(cls => {
+                if (document.documentElement?.classList.contains(cls)) document.documentElement.classList.remove(cls);
+                if (document.body?.classList.contains(cls)) document.body.classList.remove(cls);
+            });
+        },
+        isEvil: (el) => {
+            if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement || el.closest?.('#aak-root')) return false;
+            const style = window.getComputedStyle(el);
+            if (style.position !== 'fixed' && style.position !== 'sticky') return false;
+            const zIndex = parseInt(style.zIndex, 10) || 0;
+            const minZ = config.strict ? 100 : 999;
+            if (zIndex <= minZ) return false;
+            const text = (el.innerText || '').toLowerCase();
+            if (!DB.keys.some(k => text.includes(k))) return false;
+            if (config.strict) return true;
+            const rect = el.getBoundingClientRect();
+            return rect.width >= window.innerWidth * 0.35 && rect.height >= window.innerHeight * 0.25;
+        },
+        nuke: (el, shouldLearn = false) => {
+            if (!el || el === document.body || el === document.documentElement || el.closest?.('#aak-root')) return;
+            if (shouldLearn) learnSelector(el);
+            log('Nuked:', el.tagName, el.className || el.id || '');
+            el.style.display = 'none';
+            el.setAttribute('aria-hidden', 'true');
+            requestAnimationFrame(() => el.remove());
+        }
+    };
+
     const scan = (root) => {
-        // A. Static Selectors
-        root.querySelectorAll?.(DB.selectors.join(',')).forEach(tech.nuke);
+        if (!root || root.nodeType !== 1) return;
+
+        // A. Static + Learned Selectors
+        const learned = Array.isArray(learnedMap[host]) ? learnedMap[host] : [];
+        const allSelectors = [...DB.selectors, ...learned].join(',');
+        try {
+            root.querySelectorAll?.(allSelectors).forEach(el => tech.nuke(el));
+        } catch (e) {
+            DB.selectors.forEach(sel => root.querySelectorAll?.(sel).forEach(el => tech.nuke(el)));
+        }
 
         // B. Text Heuristics (Targeting Arabic & English Keywords)
-        const allElements = root.querySelectorAll?.('*') || [];
-        allElements.forEach(el => {
+        root.querySelectorAll?.('*').forEach(el => {
             if (el.children.length === 0 && !/^(SCRIPT|STYLE|SVG|NOSCRIPT)$/.test(el.tagName)) {
                 const text = el.innerText || '';
-                const matched = text.includes('حظر الإعلانات') || text.includes('تعطيل برنامج') ||
+                const matched = text.includes('حظر الإعلانات') || text.includes('تعطيل برنامج') || text.includes('مانع الإعلانات') ||
                     (config.strict && DB.keys.some(k => text.toLowerCase().includes(k)));
                 if (matched) {
-                    const container = el.closest('div[class*="adblock"], div[class*="AdBlock"], [id*="adblock"]');
-                    if (container) tech.nuke(container);
+                    const container = el.closest('div[class*="adblock"], div[class*="AdBlock"], [id*="adblock"], [class*="fc-"]');
+                    if (container) tech.nuke(container, true);
                 }
             }
         });
 
-        if (tech.isEvil(root)) tech.nuke(root);
+        if (tech.isEvil(root)) tech.nuke(root, true);
     };
 
     const observer = new MutationObserver(mutations => {
@@ -149,16 +284,15 @@
     };
 
     GM_addStyle(`
-        [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"] { 
-            display: none !important; 
-            visibility: hidden !important; 
-            pointer-events: none !important; 
-            opacity: 0 !important; 
+        [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"], .fc-ab-root, .tp-modal, .tp-backdrop {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            opacity: 0 !important;
         }
-        
-        html, body { 
-            overflow: auto !important; 
-            height: auto !important; 
+        html, body {
+            overflow: auto !important;
+            height: auto !important;
             position: relative !important;
             pointer-events: auto !important;
             user-select: auto !important;
