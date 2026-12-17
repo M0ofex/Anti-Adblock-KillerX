@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.7
+// @version      4.5.8
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -282,7 +282,11 @@
             if (!el || el === document.body || el === document.documentElement || el.closest?.('#aak-root, [data-aak-nuked]')) return;
             const now = Date.now();
             tech._nukeWindow = (tech._nukeWindow || []).filter(t => now - t < 2000);
-            if (tech._nukeWindow.length >= 15) return;
+            if (tech._nukeWindow.length >= 15) {
+                log('Circuit breaker tripped — disconnecting observer');
+                observer.disconnect();
+                return;
+            }
             tech._nukeWindow.push(now);
             if (shouldLearn) learnSelector(el);
             log('Nuked:', el.tagName, el.className || el.id || '');
@@ -319,7 +323,12 @@
         // B. Text Heuristics (Targeting Arabic & English Keywords + randomized-ID overlays like Aternos)
         root.querySelectorAll?.('*').forEach(el => {
             if (el.children.length === 0 && !/^(SCRIPT|STYLE|SVG|NOSCRIPT)$/.test(el.tagName)) {
-                const text = (el.textContent || '').toLowerCase();
+                const text = (el.textContent || '').toLowerCase().trim();
+                if (text === 'continue with adblocker anyway' && typeof el.click === 'function') {
+                    log('Clicking bypass button:', text);
+                    el.click();
+                    return;
+                }
                 if (DB.keys.some(k => text.includes(k))) {
                     const container = el.closest('div[class*="adblock"], div[class*="AdBlock"], [id*="adblock"], [class*="fc-"]');
                     if (container) {
@@ -340,11 +349,22 @@
         if (tech.isEvil(root)) tech.nuke(root, true);
     };
 
+    const pendingNodes = new Set();
+    let scanTimer = null;
     const observer = new MutationObserver(mutations => {
-        tech.fixUI();
         mutations.forEach(m => m.addedNodes.forEach(node => {
-            if (node.nodeType === 1) scan(node);
+            if (node.nodeType === 1 && !node.closest?.('#aak-root, [data-aak-nuked]')) {
+                pendingNodes.add(node);
+            }
         }));
+        if (!pendingNodes.size || scanTimer) return;
+        scanTimer = setTimeout(() => {
+            scanTimer = null;
+            tech.fixUI();
+            const batch = [...pendingNodes];
+            pendingNodes.clear();
+            batch.forEach(scan);
+        }, 150);
     });
 
     const init = () => {
