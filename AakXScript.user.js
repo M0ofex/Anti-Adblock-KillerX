@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.8
+// @version      4.5.9
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -322,14 +322,14 @@
 
         // B. Text Heuristics (Targeting Arabic & English Keywords + randomized-ID overlays like Aternos)
         root.querySelectorAll?.('*').forEach(el => {
-            if (el.children.length === 0 && !/^(SCRIPT|STYLE|SVG|NOSCRIPT)$/.test(el.tagName)) {
+            if (el.children.length <= 1 && !/^(SCRIPT|STYLE|SVG|NOSCRIPT|BODY|HTML)$/.test(el.tagName)) {
                 const text = (el.textContent || '').toLowerCase().trim();
                 if (text === 'continue with adblocker anyway' && typeof el.click === 'function') {
                     log('Clicking bypass button:', text);
                     el.click();
                     return;
                 }
-                if (DB.keys.some(k => text.includes(k))) {
+                if (el.children.length === 0 && DB.keys.some(k => text.includes(k))) {
                     const container = el.closest('div[class*="adblock"], div[class*="AdBlock"], [id*="adblock"], [class*="fc-"]');
                     if (container) {
                         tech.nuke(container, true);
