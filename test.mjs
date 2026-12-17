@@ -29,6 +29,8 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         children: spec.children || [],
         style: {},
         attrs: {},
+        hasAttribute(a) { return a in this.attrs; },
+        close() { this.closed = true; },
         setAttribute(k, v) { this.attrs[k] = v; },
         remove() { removed.push(this); },
         closest(sel) {
@@ -42,6 +44,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
                 if (sel === '*') return true;
                 return sel.split(',').some(s => {
                     s = s.trim();
+                    if (s === 'dialog.adblock') return el.tagName === 'DIALOG' && el.classList.has('adblock');
                     if (s.startsWith('.')) return el.classList.has(s.slice(1));
                     if (s.startsWith('#')) return el.id === s.slice(1);
                     return false;
@@ -140,11 +143,13 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         elements: [
             { className: 'fc-ab-root', innerText: 'Please disable adblock' },
             { className: 'tp-modal', innerText: 'Subscribe to read' },
+            { tagName: 'dialog', className: 'adblock', innerText: "We noticed that ads aren't being displayed." },
             { className: 'ar-wall', innerText: 'يرجى تعطيل برنامج حظر الإعلانات', closestMatch: 'adblock' }
         ]
     });
     assert.ok(removed.some(e => e.classList.has('fc-ab-root')), 'Should nuke .fc-ab-root');
     assert.ok(removed.some(e => e.classList.has('tp-modal')), 'Should nuke .tp-modal');
+    assert.ok(removed.some(e => e.tagName === 'DIALOG' && e.closed === true), 'Should close and nuke dialog.adblock');
     assert.equal(bodyEl.classList.has('no-scroll'), false, 'Should remove no-scroll class');
 }
 
