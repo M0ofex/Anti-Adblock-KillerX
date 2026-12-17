@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.4
+// @version      4.5.5
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -263,7 +263,7 @@
             });
         },
         isEvil: (el) => {
-            if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement || el.closest?.('#aak-root')) return false;
+            if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement || el.closest?.('#aak-root, [data-aak-nuked]')) return false;
             const isOpenDialog = el.tagName === 'DIALOG' && el.hasAttribute?.('open');
             const style = window.getComputedStyle(el);
             if (!isOpenDialog) {
@@ -279,20 +279,25 @@
             return rect.width >= window.innerWidth * 0.35 && rect.height >= window.innerHeight * 0.25;
         },
         nuke: (el, shouldLearn = false) => {
-            if (!el || el === document.body || el === document.documentElement || el.closest?.('#aak-root')) return;
+            if (!el || el === document.body || el === document.documentElement || el.closest?.('#aak-root, [data-aak-nuked]')) return;
             if (shouldLearn) learnSelector(el);
             log('Nuked:', el.tagName, el.className || el.id || '');
-            if (typeof el.close === 'function') { try { el.close(); } catch (e) {} }
-            el.style.display = 'none';
+            el.setAttribute('data-aak-nuked', '1');
             el.setAttribute('aria-hidden', 'true');
+            if (typeof el.close === 'function') { try { el.close(); } catch (e) {} }
+            const set = (p, v) => el.style?.setProperty ? el.style.setProperty(p, v, 'important') : (el.style[p] = v);
+            set('display', 'none');
+            set('visibility', 'hidden');
+            set('opacity', '0');
+            set('pointer-events', 'none');
+            set('z-index', '-1');
             if (document.documentElement?.style) document.documentElement.style.overflow = 'auto';
             if (document.body?.style) document.body.style.overflow = 'auto';
-            requestAnimationFrame(() => el.remove());
         }
     };
 
     const scan = (root) => {
-        if (!root || root.nodeType !== 1) return;
+        if (!root || root.nodeType !== 1 || root.closest?.('#aak-root, [data-aak-nuked]')) return;
 
         // A. Static + Learned Selectors
         const learned = Array.isArray(learnedMap[host]) ? learnedMap[host] : [];

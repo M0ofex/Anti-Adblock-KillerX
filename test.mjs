@@ -34,7 +34,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         attrs: {},
         hasAttribute(a) { return a in this.attrs; },
         close() { this.closed = true; },
-        setAttribute(k, v) { this.attrs[k] = v; },
+        setAttribute(k, v) { this.attrs[k] = v; if (k === 'data-aak-nuked') removed.push(this); },
         remove() { removed.push(this); },
         closest(sel) {
             if (sel.includes('#aak-root') && this.id === 'aak-root') return this;
@@ -160,7 +160,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
                 nodeType: 1, tagName: 'DIV', id: 'randFixed', className: '', classList: [],
                 textContent: 'You are using an adblocker!', _style: { position: 'fixed', zIndex: '12669' },
                 rect: { width: 1000, height: 800 }, children: [{}], attrs: {}, style: {},
-                setAttribute(k, v) { this.attrs[k] = v; }, remove() { this.wasRemoved = true; },
+                setAttribute(k, v) { this.attrs[k] = v; if (k === 'data-aak-nuked') this.wasRemoved = true; }, remove() { this.wasRemoved = true; },
                 closest() { return null; }, getBoundingClientRect() { return this.rect; }
             } }
         ]
