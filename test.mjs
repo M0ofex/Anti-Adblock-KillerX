@@ -27,6 +27,8 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         classList: makeClassList((spec.className || '').split(/\s+/).filter(Boolean)),
         innerText: spec.innerText || '',
         children: spec.children || [],
+        parentElement: spec.parentElement || null,
+        _style: spec._style,
         style: {},
         attrs: {},
         hasAttribute(a) { return a in this.attrs; },
@@ -150,6 +152,19 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
     assert.ok(removed.some(e => e.classList.has('fc-ab-root')), 'Should nuke .fc-ab-root');
     assert.ok(removed.some(e => e.classList.has('tp-modal')), 'Should nuke .tp-modal');
     assert.ok(removed.some(e => e.tagName === 'DIALOG' && e.closed === true), 'Should close and nuke dialog.adblock');
+    const r2 = runScript({
+        host: 'aternos.org',
+        elements: [
+            { tagName: 'SPAN', innerText: 'You are using an adblocker!', parentElement: {
+                nodeType: 1, tagName: 'DIV', id: 'randFixed', className: '', classList: [],
+                textContent: 'You are using an adblocker!', _style: { position: 'fixed', zIndex: '12669' },
+                rect: { width: 1000, height: 800 }, children: [{}], attrs: {}, style: {},
+                setAttribute(k, v) { this.attrs[k] = v; }, remove() { this.wasRemoved = true; },
+                closest() { return null; }, getBoundingClientRect() { return this.rect; }
+            } }
+        ]
+    });
+    assert.ok(r2.elObjs[0].parentElement.wasRemoved === true, 'Should nuke randomized-ID fixed overlay via ancestor walk');
     assert.equal(bodyEl.classList.has('no-scroll'), false, 'Should remove no-scroll class');
 }
 

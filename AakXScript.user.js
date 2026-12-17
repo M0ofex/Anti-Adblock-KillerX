@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.3
+// @version      4.5.4
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -303,15 +303,23 @@
             DB.selectors.forEach(sel => root.querySelectorAll?.(sel).forEach(el => tech.nuke(el)));
         }
 
-        // B. Text Heuristics (Targeting Arabic & English Keywords)
+        // B. Text Heuristics (Targeting Arabic & English Keywords + randomized-ID overlays like Aternos)
         root.querySelectorAll?.('*').forEach(el => {
             if (el.children.length === 0 && !/^(SCRIPT|STYLE|SVG|NOSCRIPT)$/.test(el.tagName)) {
-                const text = el.textContent || '';
-                const matched = text.includes('حظر الإعلانات') || text.includes('تعطيل برنامج') || text.includes('مانع الإعلانات') ||
-                    (config.strict && DB.keys.some(k => text.toLowerCase().includes(k)));
-                if (matched) {
+                const text = (el.textContent || '').toLowerCase();
+                if (DB.keys.some(k => text.includes(k))) {
                     const container = el.closest('div[class*="adblock"], div[class*="AdBlock"], [id*="adblock"], [class*="fc-"]');
-                    if (container) tech.nuke(container, true);
+                    if (container) {
+                        tech.nuke(container, true);
+                        return;
+                    }
+                    let p = el.parentElement;
+                    for (let i = 0; i < 6 && p && p !== document.body && p !== document.documentElement; i++, p = p.parentElement) {
+                        if (tech.isEvil(p)) {
+                            tech.nuke(p);
+                            break;
+                        }
+                    }
                 }
             }
         });
