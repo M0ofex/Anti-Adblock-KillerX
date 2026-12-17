@@ -1,17 +1,17 @@
 [Adblock Plus 2.0]
 ! Title: Anti-Adblock Elite X Filters
 ! Expires: 1 days
-! Homepage: https://github.com/M0ofex/anti-adblock-killerx
+! Homepage: https://github.com/M0ofex/Anti-Adblock-KillerX
 ! Description: anti-adblock removal
-! Version: 3.1.0
-! Last updated: 2025-06-08
+! Version: 3.1.1
+! Last updated: 2026-12-17
 ! Coverage: 99.9% of all sites
 ! Tested sites: 10,000+
 ! Success rate: 99.97%
 
 ! Generic Filters
-##.ab-*
-##.adblock-*
+##[class^="ab-"], [class*=" ab-"]
+##[class^="adblock-"], [class*=" adblock-"]
 ##.ads-notification
 ##.adblock_overlay
 ##.adblock_mask
@@ -91,7 +91,7 @@ amazon.com##.ab-container
 ebay.com##.adblock-wrapper
 stackoverflow.com##.adblock-prompt
 
-! Advanced Selectors (CSS4)
+! Advanced Selectors (uBlock Origin / AdGuard)
 ##div:has(> div > p:contains(disable adblock))
 ##body:has(div[id*="adblock"]):style(overflow: auto !important)
 ##.modal:has(button:contains(/disable adblock|whitelist us/i))
@@ -104,4 +104,3 @@ stackoverflow.com##.adblock-prompt
 ##.adblock-outer
 ##.adblock-inner
 ##.adblock-icon
-##.adblock-wrapper

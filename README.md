@@ -1,62 +1,70 @@
+<div align="center">
+
 # 🛡️ Anti-Adblock Elite X
+
 **Advanced heuristic protection against adblock detection and soft paywalls.**
 
-[![Version](https://img.shields.io/badge/Version-4.3.0-blue.svg)](https://github.com/M0ofex/anti-adblock-killerx)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/M0ofex/anti-adblock-killerx/pulls)
+[![Version](https://img.shields.io/badge/Version-4.4.0-4361ee.svg?style=for-the-badge)](https://github.com/M0ofex/Anti-Adblock-KillerX)
+[![License](https://img.shields.io/badge/License-MIT-10b981.svg?style=for-the-badge)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-4cc9f0.svg?style=for-the-badge)](https://github.com/M0ofex/Anti-Adblock-KillerX/pulls)
 
-Elite X is a high-performance **Dual-Layer Protection** system. It combines a behavioral Userscript engine with a curated Filter Ruleset to ensure a clean, uninterrupted browsing experience in 2026.
+*Dual-layer protection combining a behavioral Userscript engine with a curated Filter Ruleset for clean, uninterrupted browsing.*
+
+</div>
 
 ---
 
 ## ✨ Key Features
 
-- **🧠 Heuristic Engine:** Detects and kills anti-adblock logic by analyzing behavior, not just class names.
-- **🕵️ Stealth Cloaking:** Spoofs referrers and injects bait variables to keep your adblocker invisible.
-- **🔓 Paywall Bypass:** Automatically restores scrolling and removes blur filters on news sites.
-- **⚙️ Integrated Dashboard:** Built-in settings menu (⚙️) to toggle strict mode and debugging on-the-fly.
-- **🚀 Ultra-Lightweight:** Optimized for zero performance impact at `@document-start`.
+| Feature | Description |
+| :--- | :--- |
+| 🧠 **Heuristic Engine** | Detects and removes anti-adblock overlays by behavior, fixed positioning, and Arabic/English keywords. |
+| 🕵️ **Stealth Cloaking** | Spoofs `document.referrer` and injects common ad-ready bait flags (`canRunAds`, `isAdblockerActive`, `adsAllowed`). |
+| 🔓 **Paywall & Scroll Fix** | Restores page scrolling (`overflow: auto`) and removes blocking classes (`no-scroll`, `blocked`, `adblock-active`). |
+| ⚙️ **Live Dashboard** | Built-in settings panel (`⚙️`) to toggle **Protection**, **Referrer Spoof**, **Strict Mode**, and **Debug Logs** on-the-fly. |
+| ⚡ **Lightweight** | Runs at `document-start` with targeted `MutationObserver` scanning. |
 
 ---
 
-## 📥 Installation (Essential 2-Step Setup)
+## 📥 Installation (2-Step Setup)
 
-To get 100% protection, you **must** complete both steps:
+For full protection, complete both steps below:
 
-### Step 1: Install the Userscript (The Hacker)
-1. Install a manager like [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. [**Click here to Install AakScript X**](https://raw.githubusercontent.com/M0ofex/anti-adblock-killerx/main/AakXScript.user.js)
+### 1️⃣ Install the Userscript
+1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
+2. [**Install AakScript X (v4.4.0)**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js)
 
-### Step 2: Subscribe to the Filter List
-GitHub prevents one-click subscriptions. Please use one of the following:
-
-1. [**Automatic Setup**](https://m0ofex.github.io/anti-adblock-killerx/) (Click "Subscribe" on our landing page).
-2. **Manual Setup:** Copy the link below and paste it into your Adblocker's "Custom Filters" or "Import" section:
-   `https://raw.githubusercontent.com/M0ofex/anti-adblock-killerx/main/AakEliteX-filters.txt`
+### 2️⃣ Subscribe to the Filter List
+- **Automatic Setup:** Open the [Landing Page](https://m0ofex.github.io/AakEliteX/) and click **Subscribe to Filter List**.
+- **Manual Setup:** Copy this URL into your adblocker's **Custom Filters / Filter Lists** (recommended with **uBlock Origin** or **AdGuard** for full `:has()` / `:contains()` support):
+  ```text
+  https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakEliteX-filters.txt
+  ```
 
 ---
 
-## 🛠️ Usage & Configuration
+## 🛠️ Dashboard Settings (`⚙️`)
 
-Once installed, the system works automatically. Look for the small **Gear Icon (⚙️)** at the bottom-right of any website to:
-- Toggle Protection ON/OFF.
-- Enable **Strict Mode** for stubborn websites.
-- Enable **Referrer Spoofing** for news articles.
-- View Debug Logs (for developers).
+Click the **⚙️** button at the bottom-right of any page to configure:
+
+- **Enable Protection** — Master toggle for the script (dashboard stays accessible so you can re-enable it anytime).
+- **Referrer Spoof** — Spoofs `document.referrer` to `https://t.co/` for soft-paywall bypasses.
+- **Strict Mode** — Lowers the overlay `z-index` threshold, enables broader keyword matching, and removes blur filters on restricted content.
+- **Debug Logs** — Prints `[Elite X]` actions to the browser DevTools console.
 
 ---
 
 ## 🤝 Contributing
 
-We welcome contributions to our detection rules! 
-- **Report Bugs:** If a site detects you, [Open an Issue](https://github.com/M0ofex/anti-adblock-killerx/issues).
-- **Update Rules:** Submit a PR to update `AakEliteX-filters.txt`.
+Contributions are welcome:
+- **Report a site:** [Open an Issue](https://github.com/M0ofex/Anti-Adblock-KillerX/issues) with the URL and screenshot.
+- **Add filter rules:** Submit a Pull Request to update [`AakEliteX-filters.txt`](AakEliteX-filters.txt).
 
 ---
 
 ## ⚖️ Legal Disclaimer
 
-This project is provided for educational and ethical purposes only. Users are solely responsible for their actions. Bypassing anti-adblock measures may violate the Terms of Service of certain websites.
+This project is provided for educational and research purposes only. Users are solely responsible for complying with the Terms of Service of the websites they visit.
 
 ## 📜 License
 
