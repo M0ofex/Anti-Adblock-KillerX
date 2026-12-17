@@ -259,7 +259,7 @@
             const zIndex = parseInt(style.zIndex, 10) || 0;
             const minZ = config.strict ? 100 : 999;
             if (zIndex <= minZ) return false;
-            const text = (el.innerText || '').toLowerCase();
+            const text = (el.textContent || '').toLowerCase();
             if (!DB.keys.some(k => text.includes(k))) return false;
             if (config.strict) return true;
             const rect = el.getBoundingClientRect();
@@ -271,6 +271,8 @@
             log('Nuked:', el.tagName, el.className || el.id || '');
             el.style.display = 'none';
             el.setAttribute('aria-hidden', 'true');
+            if (document.documentElement?.style) document.documentElement.style.overflow = 'auto';
+            if (document.body?.style) document.body.style.overflow = 'auto';
             requestAnimationFrame(() => el.remove());
         }
     };
@@ -290,7 +292,7 @@
         // B. Text Heuristics (Targeting Arabic & English Keywords)
         root.querySelectorAll?.('*').forEach(el => {
             if (el.children.length === 0 && !/^(SCRIPT|STYLE|SVG|NOSCRIPT)$/.test(el.tagName)) {
-                const text = el.innerText || '';
+                const text = el.textContent || '';
                 const matched = text.includes('حظر الإعلانات') || text.includes('تعطيل برنامج') || text.includes('مانع الإعلانات') ||
                     (config.strict && DB.keys.some(k => text.toLowerCase().includes(k)));
                 if (matched) {
@@ -323,13 +325,6 @@
             visibility: hidden !important;
             pointer-events: none !important;
             opacity: 0 !important;
-        }
-        html, body {
-            overflow: auto !important;
-            height: auto !important;
-            position: relative !important;
-            pointer-events: auto !important;
-            user-select: auto !important;
         }
         ${config.strict ? '[class*="blur"], [class*="paywall"] { filter: none !important; -webkit-filter: none !important; }' : ''}
     `);
