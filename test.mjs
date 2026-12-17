@@ -103,6 +103,8 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         GM_setValue: (k, v) => { store[k] = v; }
     };
     win.window = win;
+    win.self = win;
+    win.top = win;
 
     vm.runInNewContext(scriptSource, win);
     return { win, doc, bodyEl, store, removed, addedStyles, elObjs };

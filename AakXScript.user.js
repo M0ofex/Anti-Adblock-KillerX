@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.1
+// @version      4.5.2
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
 // @license      MIT
 // @match        *://*/*
+// @noframes
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -53,7 +54,7 @@
     };
 
     function injectDashboard() {
-        if (!document.body || document.getElementById('aak-root')) return;
+        if (window.top !== window.self || !document.body || document.getElementById('aak-root')) return;
         const learnedCount = (learnedMap[host] || []).length;
         const mk = (tag, css, text) => {
             const el = document.createElement(tag);
