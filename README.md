@@ -19,7 +19,7 @@
 Complete these steps in order:
 
 1. **Install an Ad Blocker**
-   Install [uBlock Origin](https://ublockorigin.com/) or [AdGuard](https://adguard.com/).
+   Install [uBlock Origin](https://ublockorigin.com/), [AdGuard](https://adguard.com/), [Adblock Plus](https://adblockplus.org/), or [AdBlock](https://getadblock.com/).
 
 2. **Install a UserScript Manager & AakScript X**
    Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/), then [**install AakScript X**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js).
