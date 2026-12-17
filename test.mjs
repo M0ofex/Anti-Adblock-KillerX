@@ -26,6 +26,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         className: spec.className || '',
         classList: makeClassList((spec.className || '').split(/\s+/).filter(Boolean)),
         innerText: spec.innerText || '',
+        textContent: spec.innerText || '',
         children: spec.children || [],
         parentElement: spec.parentElement || null,
         _style: spec._style,
