@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.6.1
+// @version      4.6.2
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -11,6 +11,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        unsafeWindow
 // @run-at       document-start
 // @updateURL    https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js
 // @downloadURL  https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js
@@ -184,8 +185,23 @@
         return;
     }
 
-    // Sites with aggressive anti-tamper freeze loops (e.g. Aternos) that offer a native bypass button
+    // Sites with aggressive anti-tamper freeze loops (e.g. Aternos)
     if (/(^|\.)aternos\.org$/i.test(host)) {
+        try {
+            const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+            const OrigProxy = pageWin.Proxy;
+            if (OrigProxy) {
+                pageWin.Proxy = function(target, handler) {
+                    try {
+                        if (target && JSON.stringify(target) === '{}' && handler) {
+                            handler.get = () => () => true;
+                        }
+                    } catch (e) {}
+                    return new OrigProxy(target, handler);
+                };
+            }
+        } catch (e) {}
+
         const tryContinue = () => {
             injectDashboard();
             let tries = 0;
