@@ -27,6 +27,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         classList: makeClassList((spec.className || '').split(/\s+/).filter(Boolean)),
         innerText: spec.innerText || '',
         textContent: spec.innerText || '',
+        click: spec.click,
         children: spec.children || [],
         parentElement: spec.parentElement || null,
         _style: spec._style,
@@ -50,7 +51,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
                     if (s === 'dialog.adblock') return el.tagName === 'DIALOG' && el.classList.has('adblock');
                     if (s.startsWith('.')) return el.classList.has(s.slice(1));
                     if (s.startsWith('#')) return el.id === s.slice(1);
-                    return false;
+                    return el.tagName === s.toUpperCase();
                 });
             });
         }
@@ -72,6 +73,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         referrer: 'https://google.com/',
         documentElement: { nodeType: 1, classList: makeClassList(['no-scroll']) },
         body: bodyEl,
+        querySelectorAll(sel) { return bodyEl.querySelectorAll(sel); },
         createElement(tag) {
             return {
                 id: '', tagName: tag.toUpperCase(), style: { cssText: '' }, children: [],
@@ -103,6 +105,8 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         requestAnimationFrame: (fn) => fn(),
         getComputedStyle: (el) => el._style || { position: 'fixed', zIndex: '2000' },
         setTimeout,
+        setInterval,
+        clearInterval,
         console,
         GM_addStyle: (css) => addedStyles.push(css),
         GM_getValue: (k, def) => (k in store ? store[k] : def),
@@ -146,7 +150,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
     assert.ok(removed.some(e => e.classList.has('tp-modal')), 'Should nuke .tp-modal');
     assert.ok(removed.some(e => e.tagName === 'DIALOG' && e.closed === true), 'Should close and nuke dialog.adblock');
     const r2 = runScript({
-        host: 'aternos.org',
+        host: 'random-site.test',
         elements: [
             { tagName: 'SPAN', innerText: 'You are using an adblocker!', parentElement: {
                 nodeType: 1, tagName: 'DIV', id: 'randFixed', className: '', classList: [],
@@ -158,6 +162,16 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         ]
     });
     assert.ok(r2.elObjs[0].parentElement.wasRemoved === true, 'Should nuke randomized-ID fixed overlay via ancestor walk');
+
+    let clicked = false;
+    runScript({
+        host: 'aternos.org',
+        elements: [
+            { tagName: 'DIV', innerText: 'Continue with adblocker anyway', click() { clicked = true; } }
+        ]
+    });
+    await new Promise(r => setTimeout(r, 550));
+    assert.equal(clicked, true, 'Should auto-click Continue with adblocker anyway on aternos.org');
     assert.equal(bodyEl.classList.has('no-scroll'), false, 'Should remove no-scroll class');
 }
 
