@@ -1,71 +1,62 @@
 <div align="center">
 
-# 🛡️ Anti-Adblock Elite X
+# Anti-Adblock Elite X
 
-**Advanced heuristic protection against adblock detection and soft paywalls.**
+**Heuristic anti-adblock & soft-paywall bypass.**
 
-[![Version](https://img.shields.io/badge/Version-4.4.0-4361ee.svg?style=for-the-badge)](https://github.com/M0ofex/Anti-Adblock-KillerX)
-[![License](https://img.shields.io/badge/License-MIT-10b981.svg?style=for-the-badge)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-4cc9f0.svg?style=for-the-badge)](https://github.com/M0ofex/Anti-Adblock-KillerX/pulls)
+[![Version](https://img.shields.io/badge/version-4.4.0-4361ee?style=flat-square)](https://github.com/M0ofex/Anti-Adblock-KillerX)
+[![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-4cc9f0?style=flat-square)](https://github.com/M0ofex/Anti-Adblock-KillerX/pulls)
 
-*Dual-layer protection combining a behavioral Userscript engine with a curated Filter Ruleset for clean, uninterrupted browsing.*
+[Install Script](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js) · [Landing Page](https://m0ofex.github.io/AakEliteX/) · [Report Issue](https://github.com/M0ofex/Anti-Adblock-KillerX/issues)
 
 </div>
 
 ---
 
-## ✨ Key Features
+## Quick Start
 
-| Feature | Description |
+Complete both steps for full protection:
+
+1. **Install the Userscript**
+   Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/), then [**install AakScript X**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js).
+
+2. **Subscribe to the Filter List**
+   Click **Subscribe** on the [Landing Page](https://m0ofex.github.io/AakEliteX/), or paste this URL into your adblocker's custom filter lists:
+   ```text
+   https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakEliteX-filters.txt
+   ```
+
+> [!TIP]
+> **uBlock Origin** or **AdGuard** is recommended for full `:has()` and `:contains()` filter support.
+
+---
+
+## Features
+
+- **Heuristic Overlay Removal** — Detects fixed anti-adblock modals by behavior, `z-index`, and Arabic/English keywords.
+- **Stealth Cloaking** — Spoofs `document.referrer` and sets common ad-ready flags (`canRunAds`, `isAdblockerActive`, `adsAllowed`).
+- **Scroll & Paywall Recovery** — Restores page scrolling and strips blocking classes (`no-scroll`, `blocked`, `adblock-active`).
+- **Built-in Settings (`⚙️`)** — Live floating menu at the bottom-right of any page.
+
+---
+
+## Settings
+
+| Option | What it does |
 | :--- | :--- |
-| 🧠 **Heuristic Engine** | Detects and removes anti-adblock overlays by behavior, fixed positioning, and Arabic/English keywords. |
-| 🕵️ **Stealth Cloaking** | Spoofs `document.referrer` and injects common ad-ready bait flags (`canRunAds`, `isAdblockerActive`, `adsAllowed`). |
-| 🔓 **Paywall & Scroll Fix** | Restores page scrolling (`overflow: auto`) and removes blocking classes (`no-scroll`, `blocked`, `adblock-active`). |
-| ⚙️ **Live Dashboard** | Built-in settings panel (`⚙️`) to toggle **Protection**, **Referrer Spoof**, **Strict Mode**, and **Debug Logs** on-the-fly. |
-| ⚡ **Lightweight** | Runs at `document-start` with targeted `MutationObserver` scanning. |
+| **Enable Protection** | Master on/off switch (the `⚙️` button stays visible so you can re-enable it anytime). |
+| **Referrer Spoof** | Sets `document.referrer` to `https://t.co/` for soft-paywall bypasses. |
+| **Strict Mode** | Lowers overlay `z-index` threshold, widens keyword matching, and removes `blur` filters. |
+| **Debug Logs** | Prints `[Elite X]` diagnostics to the browser DevTools console. |
 
 ---
 
-## 📥 Installation (2-Step Setup)
+## Contributing
 
-For full protection, complete both steps below:
-
-### 1️⃣ Install the Userscript
-1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. [**Install AakScript X (v4.4.0)**](https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js)
-
-### 2️⃣ Subscribe to the Filter List
-- **Automatic Setup:** Open the [Landing Page](https://m0ofex.github.io/AakEliteX/) and click **Subscribe to Filter List**.
-- **Manual Setup:** Copy this URL into your adblocker's **Custom Filters / Filter Lists** (recommended with **uBlock Origin** or **AdGuard** for full `:has()` / `:contains()` support):
-  ```text
-  https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakEliteX-filters.txt
-  ```
+- **Broken site?** [Open an issue](https://github.com/M0ofex/Anti-Adblock-KillerX/issues) with the URL.
+- **New rule?** Submit a PR updating [`AakEliteX-filters.txt`](AakEliteX-filters.txt).
 
 ---
 
-## 🛠️ Dashboard Settings (`⚙️`)
-
-Click the **⚙️** button at the bottom-right of any page to configure:
-
-- **Enable Protection** — Master toggle for the script (dashboard stays accessible so you can re-enable it anytime).
-- **Referrer Spoof** — Spoofs `document.referrer` to `https://t.co/` for soft-paywall bypasses.
-- **Strict Mode** — Lowers the overlay `z-index` threshold, enables broader keyword matching, and removes blur filters on restricted content.
-- **Debug Logs** — Prints `[Elite X]` actions to the browser DevTools console.
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome:
-- **Report a site:** [Open an Issue](https://github.com/M0ofex/Anti-Adblock-KillerX/issues) with the URL and screenshot.
-- **Add filter rules:** Submit a Pull Request to update [`AakEliteX-filters.txt`](AakEliteX-filters.txt).
-
----
-
-## ⚖️ Legal Disclaimer
-
-This project is provided for educational and research purposes only. Users are solely responsible for complying with the Terms of Service of the websites they visit.
-
-## 📜 License
-
-Licensed under the [MIT License](LICENSE).
+<sub>Provided for educational and research purposes only. Licensed under the [MIT License](LICENSE).</sub>
