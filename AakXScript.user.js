@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.6
+// @version      4.5.7
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -280,17 +280,25 @@
         },
         nuke: (el, shouldLearn = false) => {
             if (!el || el === document.body || el === document.documentElement || el.closest?.('#aak-root, [data-aak-nuked]')) return;
+            const now = Date.now();
+            tech._nukeWindow = (tech._nukeWindow || []).filter(t => now - t < 2000);
+            if (tech._nukeWindow.length >= 15) return;
+            tech._nukeWindow.push(now);
             if (shouldLearn) learnSelector(el);
             log('Nuked:', el.tagName, el.className || el.id || '');
             el.setAttribute('data-aak-nuked', '1');
             el.setAttribute('aria-hidden', 'true');
             if (typeof el.close === 'function') { try { el.close(); } catch (e) {} }
             const set = (p, v) => el.style?.setProperty ? el.style.setProperty(p, v, 'important') : (el.style[p] = v);
-            set('display', 'none');
-            set('visibility', 'hidden');
-            set('opacity', '0');
+            if (el.tagName === 'DIALOG') {
+                set('display', 'none');
+            } else {
+                set('position', 'fixed');
+                set('left', '-99999px');
+                set('top', '-99999px');
+                set('z-index', '-9999');
+            }
             set('pointer-events', 'none');
-            set('z-index', '-1');
             if (document.documentElement?.style) document.documentElement.style.overflow = 'auto';
             if (document.body?.style) document.body.style.overflow = 'auto';
         }
@@ -347,11 +355,18 @@
     };
 
     GM_addStyle(`
-        [data-aak-nuked="1"], [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"], dialog.adblock, #adblock-message, .fc-ab-root, .tp-modal, .tp-backdrop {
+        [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"], dialog.adblock, #adblock-message, .fc-ab-root, .tp-modal, .tp-backdrop {
             display: none !important;
             visibility: hidden !important;
             pointer-events: none !important;
             opacity: 0 !important;
+        }
+        [data-aak-nuked="1"]:not(dialog) {
+            position: fixed !important;
+            left: -99999px !important;
+            top: -99999px !important;
+            z-index: -9999 !important;
+            pointer-events: none !important;
         }
         ${config.strict ? '[class*="blur"], [class*="paywall"] { filter: none !important; -webkit-filter: none !important; }' : ''}
     `);
