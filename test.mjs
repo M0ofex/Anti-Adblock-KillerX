@@ -67,8 +67,13 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         documentElement: { nodeType: 1, classList: makeClassList(['no-scroll']) },
         body: bodyEl,
         createElement(tag) {
-            return { id: '', tagName: tag.toUpperCase(), innerHTML: '', style: {} };
+            return {
+                id: '', tagName: tag.toUpperCase(), style: { cssText: '' }, children: [],
+                setAttribute() {},
+                appendChild(c) { this.children.push(c); return c; }
+            };
         },
+        createTextNode(t) { return { nodeType: 3, textContent: t }; },
         getElementById(id) {
             if (id === 'aak-root') return bodyEl.appended.find(n => n.id === 'aak-root') || null;
             return { style: { display: 'none' }, checked: true, textContent: '', onclick: null };

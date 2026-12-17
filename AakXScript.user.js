@@ -54,24 +54,58 @@
     function injectDashboard() {
         if (!document.body || document.getElementById('aak-root')) return;
         const learnedCount = (learnedMap[host] || []).length;
-        const dash = document.createElement('div');
+        const mk = (tag, css, text) => {
+            const el = document.createElement(tag);
+            if (css) el.style.cssText = css;
+            if (text) el.textContent = text;
+            return el;
+        };
+        const mkCheck = (id, checked, labelText, mb = '8px') => {
+            const lbl = mk('label', `display:block; margin-bottom:${mb}; cursor:pointer;`);
+            const inp = mk('input');
+            inp.type = 'checkbox';
+            inp.id = id;
+            inp.checked = checked;
+            lbl.appendChild(inp);
+            lbl.appendChild(document.createTextNode(' ' + labelText));
+            return lbl;
+        };
+
+        const dash = mk('div');
         dash.id = 'aak-root';
-        dash.innerHTML = `
-            <div id="aak-dash" style="display:none; position:fixed; top:50px; right:20px; width:300px; background:#1e293b; color:white; border:1px solid #4361ee; border-radius:12px; z-index:2147483647; padding:18px; font-family:sans-serif; font-size:14px; line-height:1.4; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-                <h3 style="color:#4cc9f0; margin:0 0 12px 0; font-size:16px;">Elite X Settings</h3>
-                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-en" ${config.enabled ? 'checked' : ''}> Enable Protection</label>
-                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-sp" ${config.spoof ? 'checked' : ''}> Referrer Spoof</label>
-                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-st" ${config.strict ? 'checked' : ''}> Strict Mode</label>
-                <label style="display:block; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="c-db" ${config.debug ? 'checked' : ''}> Debug Logs</label>
-                <label style="display:block; margin-bottom:12px; cursor:pointer;"><input type="checkbox" id="c-wl" ${config.whitelisted ? 'checked' : ''}> Whitelist ${host}</label>
-                <div style="display:flex; gap:8px; margin-bottom:8px;">
-                    <button id="s-pick" type="button" style="flex:1; background:#0f172a; color:#4cc9f0; border:1px solid #4cc9f0; padding:7px; border-radius:5px; cursor:pointer; font-size:12px;">Pick Overlay</button>
-                    <button id="s-rst" type="button" style="flex:1; background:#0f172a; color:#f8fafc; border:1px solid #475569; padding:7px; border-radius:5px; cursor:pointer; font-size:12px;">Reset (${learnedCount})</button>
-                </div>
-                <button id="s-sav" type="button" style="width:100%; background:#4361ee; color:white; border:none; padding:8px; border-radius:5px; cursor:pointer; font-weight:bold;">Save & Reload</button>
-            </div>
-            <button id="s-tog" type="button" aria-label="Elite X Settings" style="position:fixed; bottom:20px; right:20px; z-index:2147483647; background:#4361ee; color:white; border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3);">⚙️</button>
-        `;
+
+        const panel = mk('div', 'display:none; position:fixed; top:50px; right:20px; width:300px; background:#1e293b; color:white; border:1px solid #4361ee; border-radius:12px; z-index:2147483647; padding:18px; font-family:sans-serif; font-size:14px; line-height:1.4; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,0.5);');
+        panel.id = 'aak-dash';
+        panel.appendChild(mk('h3', 'color:#4cc9f0; margin:0 0 12px 0; font-size:16px;', 'Elite X Settings'));
+        panel.appendChild(mkCheck('c-en', config.enabled, 'Enable Protection'));
+        panel.appendChild(mkCheck('c-sp', config.spoof, 'Referrer Spoof'));
+        panel.appendChild(mkCheck('c-st', config.strict, 'Strict Mode'));
+        panel.appendChild(mkCheck('c-db', config.debug, 'Debug Logs'));
+        panel.appendChild(mkCheck('c-wl', config.whitelisted, `Whitelist ${host}`, '12px'));
+
+        const row = mk('div', 'display:flex; gap:8px; margin-bottom:8px;');
+        const pickBtn = mk('button', 'flex:1; background:#0f172a; color:#4cc9f0; border:1px solid #4cc9f0; padding:7px; border-radius:5px; cursor:pointer; font-size:12px;', 'Pick Overlay');
+        pickBtn.id = 's-pick';
+        pickBtn.type = 'button';
+        const rstBtn = mk('button', 'flex:1; background:#0f172a; color:#f8fafc; border:1px solid #475569; padding:7px; border-radius:5px; cursor:pointer; font-size:12px;', `Reset (${learnedCount})`);
+        rstBtn.id = 's-rst';
+        rstBtn.type = 'button';
+        row.appendChild(pickBtn);
+        row.appendChild(rstBtn);
+        panel.appendChild(row);
+
+        const savBtn = mk('button', 'width:100%; background:#4361ee; color:white; border:none; padding:8px; border-radius:5px; cursor:pointer; font-weight:bold;', 'Save & Reload');
+        savBtn.id = 's-sav';
+        savBtn.type = 'button';
+        panel.appendChild(savBtn);
+
+        const togBtn = mk('button', 'position:fixed; bottom:20px; right:20px; z-index:2147483647; background:#4361ee; color:white; border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3);', '⚙️');
+        togBtn.id = 's-tog';
+        togBtn.type = 'button';
+        togBtn.setAttribute('aria-label', 'Elite X Settings');
+
+        dash.appendChild(panel);
+        dash.appendChild(togBtn);
         document.body.appendChild(dash);
 
         document.getElementById('s-tog').onclick = () => {
