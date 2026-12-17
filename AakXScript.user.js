@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.5.0
+// @version      4.5.1
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -9,6 +9,7 @@
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_registerMenuCommand
 // @run-at       document-start
 // @updateURL    https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js
 // @downloadURL  https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js
@@ -107,6 +108,12 @@
         dash.appendChild(panel);
         dash.appendChild(togBtn);
         document.body.appendChild(dash);
+
+        if (typeof GM_registerMenuCommand === 'function') {
+            GM_registerMenuCommand('⚙️ Elite X Settings', () => {
+                panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            });
+        }
 
         document.getElementById('s-tog').onclick = () => {
             const d = document.getElementById('aak-dash');
