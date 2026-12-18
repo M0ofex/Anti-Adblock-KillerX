@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.7.6
+// @version      4.8.0
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -24,6 +24,7 @@
     const host = location.hostname || 'local';
     const learnedMap = GM_getValue('aak_learned', {});
     const whitelist = GM_getValue('aak_whitelist', []);
+    let blockedCount = GM_getValue('aak_blocked_count', 0);
 
     const config = {
         enabled: GM_getValue('aak_enabled', true),
@@ -31,6 +32,11 @@
         strict: GM_getValue('aak_strict', false),
         debug: GM_getValue('aak_debug', false),
         floatBtn: GM_getValue('aak_float', false),
+        cleanUrls: GM_getValue('aak_clean_urls', false),
+        blockPopups: GM_getValue('aak_block_popups', false),
+        allowCopy: GM_getValue('aak_allow_copy', false),
+        hideCookies: GM_getValue('aak_hide_cookies', false),
+        hideLoginWalls: GM_getValue('aak_hide_login', false),
         whitelisted: whitelist.includes(host)
     };
 
@@ -87,6 +93,11 @@
         panel.appendChild(mkCheck('c-st', config.strict, 'Strict Mode'));
         panel.appendChild(mkCheck('c-db', config.debug, 'Debug Logs'));
         panel.appendChild(mkCheck('c-fl', config.floatBtn, 'Floating Button'));
+        panel.appendChild(mkCheck('c-cu', config.cleanUrls, 'Clean Tracking URLs'));
+        panel.appendChild(mkCheck('c-bp', config.blockPopups, 'Block Popups'));
+        panel.appendChild(mkCheck('c-ac', config.allowCopy, 'Allow Copy / Right-Click'));
+        panel.appendChild(mkCheck('c-hc', config.hideCookies, 'Hide Cookie Banners'));
+        panel.appendChild(mkCheck('c-hl', config.hideLoginWalls, 'Hide Login Walls'));
         panel.appendChild(mkCheck('c-wl', config.whitelisted, `Whitelist ${host}`, '12px'));
 
         const row = mk('div', 'display:flex; gap:8px; margin-bottom:8px;');
@@ -176,6 +187,11 @@
             GM_setValue('aak_strict', document.getElementById('c-st').checked);
             GM_setValue('aak_debug', document.getElementById('c-db').checked);
             GM_setValue('aak_float', document.getElementById('c-fl').checked);
+            GM_setValue('aak_clean_urls', document.getElementById('c-cu').checked);
+            GM_setValue('aak_block_popups', document.getElementById('c-bp').checked);
+            GM_setValue('aak_allow_copy', document.getElementById('c-ac').checked);
+            GM_setValue('aak_hide_cookies', document.getElementById('c-hc').checked);
+            GM_setValue('aak_hide_login', document.getElementById('c-hl').checked);
             const wlChecked = document.getElementById('c-wl').checked;
             const nextWl = wlChecked
                 ? [...new Set([...whitelist, host])]
@@ -189,13 +205,19 @@
     if (host === 'm0ofex.github.io' || host === 'localhost' || host === '127.0.0.1') {
         const sendState = () => window.postMessage({
             type: 'AAK_STATE',
-            version: (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '4.7.6',
+            version: (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '4.8.0',
             settings: {
                 enabled: GM_getValue('aak_enabled', true),
                 spoof: GM_getValue('aak_spoof', true),
                 strict: GM_getValue('aak_strict', false),
                 debug: GM_getValue('aak_debug', false),
                 floatBtn: GM_getValue('aak_float', false),
+                cleanUrls: GM_getValue('aak_clean_urls', false),
+                blockPopups: GM_getValue('aak_block_popups', false),
+                allowCopy: GM_getValue('aak_allow_copy', false),
+                hideCookies: GM_getValue('aak_hide_cookies', false),
+                hideLoginWalls: GM_getValue('aak_hide_login', false),
+                blockedCount: GM_getValue('aak_blocked_count', 0),
                 whitelist: GM_getValue('aak_whitelist', []),
                 learned: GM_getValue('aak_learned', {})
             }
@@ -210,6 +232,12 @@
                 if (typeof s.strict === 'boolean') GM_setValue('aak_strict', s.strict);
                 if (typeof s.debug === 'boolean') GM_setValue('aak_debug', s.debug);
                 if (typeof s.floatBtn === 'boolean') GM_setValue('aak_float', s.floatBtn);
+                if (typeof s.cleanUrls === 'boolean') GM_setValue('aak_clean_urls', s.cleanUrls);
+                if (typeof s.blockPopups === 'boolean') GM_setValue('aak_block_popups', s.blockPopups);
+                if (typeof s.allowCopy === 'boolean') GM_setValue('aak_allow_copy', s.allowCopy);
+                if (typeof s.hideCookies === 'boolean') GM_setValue('aak_hide_cookies', s.hideCookies);
+                if (typeof s.hideLoginWalls === 'boolean') GM_setValue('aak_hide_login', s.hideLoginWalls);
+                if (typeof s.blockedCount === 'number') GM_setValue('aak_blocked_count', s.blockedCount);
                 if (Array.isArray(s.whitelist)) GM_setValue('aak_whitelist', s.whitelist);
                 if (s.learned && typeof s.learned === 'object') GM_setValue('aak_learned', s.learned);
                 sendState();
@@ -226,6 +254,70 @@
             ? document.addEventListener('DOMContentLoaded', injectDashboard)
             : injectDashboard();
         return;
+    }
+
+    // Opt-in privacy & annoyance utilities
+    if (config.cleanUrls && location.search && typeof history !== 'undefined' && typeof history.replaceState === 'function') {
+        try {
+            const url = new URL(location.href);
+            const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid', 'mc_cid', 'mc_eid'];
+            let changed = false;
+            for (const p of trackingParams) {
+                if (url.searchParams.has(p)) {
+                    url.searchParams.delete(p);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                history.replaceState(null, '', url.toString());
+                log('Cleaned tracking params from URL');
+            }
+        } catch (e) {}
+    }
+
+    if (config.blockPopups) {
+        const popupStub = () => ({ closed: false });
+        try {
+            if (typeof unsafeWindow !== 'undefined' && unsafeWindow) {
+                unsafeWindow.open = popupStub;
+            }
+        } catch (e) {}
+        try {
+            window.open = popupStub;
+        } catch (e) {}
+        log('Popup blocker active');
+    }
+
+    if (config.allowCopy) {
+        GM_addStyle('* { user-select: text !important; -webkit-user-select: text !important; }');
+        ['copy', 'contextmenu', 'selectstart'].forEach(ev => {
+            document.addEventListener(ev, (e) => e.stopPropagation(), true);
+        });
+        log('Allow copy active');
+    }
+
+    if (config.hideCookies) {
+        GM_addStyle(`
+            #onetrust-banner-sdk, #CybotCookiebotDialog, .cc-window, [id*="cookie-banner"], [class*="cookie-consent"] {
+                display: none !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+                opacity: 0 !important;
+            }
+        `);
+        log('Hide cookie banners active');
+    }
+
+    if (config.hideLoginWalls) {
+        GM_addStyle(`
+            [class*="login-wall"], [class*="signup-wall"], [id*="login-modal"] {
+                display: none !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+                opacity: 0 !important;
+            }
+        `);
+        log('Hide login walls active');
     }
 
     // Sites with aggressive anti-tamper freeze loops (e.g. Aternos)
@@ -371,6 +463,8 @@
             log('Nuked:', el.tagName, el.className || el.id || '');
             el.setAttribute('data-aak-nuked', '1');
             el.setAttribute('aria-hidden', 'true');
+            blockedCount += 1;
+            GM_setValue('aak_blocked_count', blockedCount);
             if (typeof el.close === 'function') { try { el.close(); } catch (e) {} }
             const set = (p, v) => el.style?.setProperty ? el.style.setProperty(p, v, 'important') : (el.style[p] = v);
             if (el.tagName === 'DIALOG') {

@@ -4,10 +4,11 @@ import vm from 'node:vm';
 
 const scriptSource = fs.readFileSync(new URL('./AakXScript.user.js', import.meta.url), 'utf8');
 
-function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
+function runScript({ store = {}, host = 'example.com', href = `https://${host}/`, elements = [] } = {}) {
     const removed = [];
     const addedStyles = [];
     const listeners = {};
+    const replacedUrls = [];
     const makeClassList = (arr) => {
         const s = new Set(arr);
         return {
@@ -102,8 +103,15 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
         get() { return 0; }
     });
 
+    const parsedHref = new URL(href);
+    const unsafeWin = { open: () => ({ original: true }) };
     const win = {
-        location: { hostname: host, reload() {} },
+        location: { hostname: host, href, search: parsedHref.search, reload() {} },
+        history: { replaceState(_state, _title, url) { replacedUrls.push(url); } },
+        URL,
+        URLSearchParams,
+        unsafeWindow: unsafeWin,
+        open: () => ({ original: true }),
         innerWidth: 1000,
         innerHeight: 800,
         document: doc,
@@ -124,7 +132,7 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
     win.top = win;
 
     vm.runInNewContext(scriptSource, win);
-    return { win, doc, bodyEl, store, removed, addedStyles, elObjs };
+    return { win, unsafeWin, doc, bodyEl, store, removed, addedStyles, elObjs, replacedUrls };
 }
 
 // 1. Bait globals & BlockAdBlock stub
@@ -252,6 +260,48 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
     assert.notEqual(headerEl.wasRemoved, true, 'Strict Mode should not nuke HEADER');
     assert.notEqual(asideEl.wasRemoved, true, 'Strict Mode should not nuke ASIDE');
     assert.equal(divEl.wasRemoved, true, 'Strict Mode should still nuke fixed DIV overlay');
+}
+
+// 7. cleanUrls strips tracking query params via history.replaceState
+{
+    const { replacedUrls } = runScript({
+        store: { aak_clean_urls: true },
+        host: 'shop.test',
+        href: 'https://shop.test/item?id=42&utm_source=x&utm_medium=y&utm_campaign=z&utm_term=t&utm_content=c&fbclid=fb&gclid=gc&mc_cid=mc1&mc_eid=mc2'
+    });
+    assert.equal(replacedUrls.length, 1, 'Should call history.replaceState once');
+    assert.equal(replacedUrls[0], 'https://shop.test/item?id=42', 'Should strip tracking params while keeping id=42');
+
+    const clean = runScript({
+        store: { aak_clean_urls: true },
+        host: 'shop.test',
+        href: 'https://shop.test/item?id=42'
+    });
+    assert.equal(clean.replacedUrls.length, 0, 'Should not call replaceState when no tracking params exist');
+}
+
+// 8. blockedCount increments in tech.nuke()
+{
+    const store = {};
+    const { store: outStore } = runScript({
+        store,
+        host: 'counter.test',
+        elements: [
+            { className: 'fc-ab-root', innerText: 'Please disable adblock' },
+            { className: 'tp-modal', innerText: 'Subscribe to read' }
+        ]
+    });
+    assert.equal(outStore.aak_blocked_count, 2, 'Should increment aak_blocked_count for each nuked element');
+}
+
+// 9. blockPopups stubs window.open and unsafeWindow.open
+{
+    const { win, unsafeWin } = runScript({
+        store: { aak_block_popups: true },
+        host: 'popup.test'
+    });
+    assert.equal(win.open('https://ads.test')?.closed, false, 'window.open should return { closed: false }');
+    assert.equal(unsafeWin.open('https://ads.test')?.closed, false, 'unsafeWindow.open should return { closed: false }');
 }
 
 console.log('All Anti-Adblock Elite X tests passed.');
