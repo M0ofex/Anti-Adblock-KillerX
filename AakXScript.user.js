@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.6.4
+// @version      4.7.0
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -29,6 +29,7 @@
         spoof: GM_getValue('aak_spoof', true),
         strict: GM_getValue('aak_strict', false),
         debug: GM_getValue('aak_debug', false),
+        floatBtn: GM_getValue('aak_float', false),
         whitelisted: whitelist.includes(host)
     };
 
@@ -64,13 +65,13 @@
             return el;
         };
         const mkCheck = (id, checked, labelText, mb = '8px') => {
-            const lbl = mk('label', `display:block; margin-bottom:${mb}; cursor:pointer;`);
-            const inp = mk('input');
+            const lbl = mk('label', `display:flex; align-items:center; gap:8px; margin-bottom:${mb}; cursor:pointer; color:#f8fafc;`);
+            const inp = mk('input', 'appearance:auto !important; -webkit-appearance:auto !important; width:15px !important; height:15px !important; min-width:15px !important; margin:0 !important; padding:0 !important; opacity:1 !important; position:static !important; accent-color:#4cc9f0; cursor:pointer;');
             inp.type = 'checkbox';
             inp.id = id;
             inp.checked = checked;
             lbl.appendChild(inp);
-            lbl.appendChild(document.createTextNode(' ' + labelText));
+            lbl.appendChild(document.createTextNode(labelText));
             return lbl;
         };
 
@@ -84,6 +85,7 @@
         panel.appendChild(mkCheck('c-sp', config.spoof, 'Referrer Spoof'));
         panel.appendChild(mkCheck('c-st', config.strict, 'Strict Mode'));
         panel.appendChild(mkCheck('c-db', config.debug, 'Debug Logs'));
+        panel.appendChild(mkCheck('c-fl', config.floatBtn, 'Floating Button'));
         panel.appendChild(mkCheck('c-wl', config.whitelisted, `Whitelist ${host}`, '12px'));
 
         const row = mk('div', 'display:flex; gap:8px; margin-bottom:8px;');
@@ -102,25 +104,28 @@
         savBtn.type = 'button';
         panel.appendChild(savBtn);
 
-        const togBtn = mk('button', 'position:fixed; bottom:20px; right:20px; z-index:2147483647; background:#4361ee; color:white; border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3);', '⚙️');
-        togBtn.id = 's-tog';
-        togBtn.type = 'button';
-        togBtn.setAttribute('aria-label', 'Elite X Settings');
-
+        const togglePanel = () => {
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        };
         dash.appendChild(panel);
-        dash.appendChild(togBtn);
+
+        if (config.floatBtn && !document.querySelector('video')) {
+            const togBtn = mk('button', 'position:fixed; bottom:20px; right:20px; z-index:2147483647; background:#4361ee; color:white; border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3);', '⚙️');
+            togBtn.id = 's-tog';
+            togBtn.type = 'button';
+            togBtn.setAttribute('aria-label', 'Elite X Settings');
+            togBtn.onclick = togglePanel;
+            dash.appendChild(togBtn);
+        }
         document.body.appendChild(dash);
 
-        if (typeof GM_registerMenuCommand === 'function') {
-            GM_registerMenuCommand('⚙️ Elite X Settings', () => {
-                panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-            });
-        }
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && e.key.toLowerCase() === 'x') togglePanel();
+        });
 
-        document.getElementById('s-tog').onclick = () => {
-            const d = document.getElementById('aak-dash');
-            d.style.display = d.style.display === 'none' ? 'block' : 'none';
-        };
+        if (typeof GM_registerMenuCommand === 'function') {
+            GM_registerMenuCommand('⚙️ Elite X Settings (Alt+X)', togglePanel);
+        }
 
         document.getElementById('s-rst').onclick = () => {
             delete learnedMap[host];
@@ -169,6 +174,7 @@
             GM_setValue('aak_spoof', document.getElementById('c-sp').checked);
             GM_setValue('aak_strict', document.getElementById('c-st').checked);
             GM_setValue('aak_debug', document.getElementById('c-db').checked);
+            GM_setValue('aak_float', document.getElementById('c-fl').checked);
             const wlChecked = document.getElementById('c-wl').checked;
             const nextWl = wlChecked
                 ? [...new Set([...whitelist, host])]
@@ -176,6 +182,42 @@
             GM_setValue('aak_whitelist', nextWl);
             location.reload();
         };
+    }
+
+    // Settings bridge for the official landing page (m0ofex.github.io/AakEliteX) & localhost
+    if (host === 'm0ofex.github.io' || host === 'localhost' || host === '127.0.0.1') {
+        const sendState = () => window.postMessage({
+            type: 'AAK_STATE',
+            version: '4.7.0',
+            settings: {
+                enabled: GM_getValue('aak_enabled', true),
+                spoof: GM_getValue('aak_spoof', true),
+                strict: GM_getValue('aak_strict', false),
+                debug: GM_getValue('aak_debug', false),
+                floatBtn: GM_getValue('aak_float', false),
+                whitelist: GM_getValue('aak_whitelist', []),
+                learned: GM_getValue('aak_learned', {})
+            }
+        }, '*');
+        window.addEventListener('message', (e) => {
+            if (e.source !== window || !e.data || typeof e.data.type !== 'string') return;
+            if (e.data.type === 'AAK_GET_STATE') sendState();
+            if (e.data.type === 'AAK_SET_SETTINGS' && e.data.settings) {
+                const s = e.data.settings;
+                if (typeof s.enabled === 'boolean') GM_setValue('aak_enabled', s.enabled);
+                if (typeof s.spoof === 'boolean') GM_setValue('aak_spoof', s.spoof);
+                if (typeof s.strict === 'boolean') GM_setValue('aak_strict', s.strict);
+                if (typeof s.debug === 'boolean') GM_setValue('aak_debug', s.debug);
+                if (typeof s.floatBtn === 'boolean') GM_setValue('aak_float', s.floatBtn);
+                if (Array.isArray(s.whitelist)) GM_setValue('aak_whitelist', s.whitelist);
+                if (s.learned && typeof s.learned === 'object') GM_setValue('aak_learned', s.learned);
+                sendState();
+            }
+        });
+        document.readyState === 'loading'
+            ? document.addEventListener('DOMContentLoaded', sendState)
+            : sendState();
+        return;
     }
 
     if (!config.enabled || config.whitelisted) {
@@ -404,7 +446,7 @@
             pointer-events: none !important;
             opacity: 0 !important;
         }
-        [data-aak-nuked="1"]:not(dialog) {
+        [data-aak-nuked="1"]:not(dialog), :fullscreen #s-tog, :-webkit-full-screen #s-tog {
             position: fixed !important;
             left: -99999px !important;
             top: -99999px !important;
