@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.8.3
+// @version      4.8.4
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -372,7 +372,10 @@
     const babStub = {
         onDetected: () => babStub,
         onNotDetected: (fn) => { if (typeof fn === 'function') setTimeout(fn, 0); return babStub; },
-        on: (detected, fn) => (!detected && typeof fn === 'function' ? setTimeout(fn, 0) : null, babStub),
+        on: (detected, fn) => {
+            if (!detected && typeof fn === 'function') setTimeout(fn, 0);
+            return babStub;
+        },
         check: noop,
         emitEvent: noop,
         setOption: noop,
