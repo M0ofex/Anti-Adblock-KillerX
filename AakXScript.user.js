@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.8.0
+// @version      4.8.1
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -325,6 +325,16 @@
         try {
             const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
             const OrigProxy = pageWin.Proxy;
+            const OrigPush = pageWin.Array?.prototype?.push;
+            if (OrigPush) {
+                // Detector code arrives as data:text/javascript; block its array pushes so it never reports adblock
+                pageWin.Array.prototype.push = function(...args) {
+                    try { throw new Error(); } catch (e) {
+                        if (e.stack && e.stack.includes('data:text/javascript')) throw new Error();
+                        return OrigPush.apply(this, args);
+                    }
+                };
+            }
             if (OrigProxy) {
                 pageWin.Proxy = function(target, handler) {
                     try {
