@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.8.4
+// @version      4.8.5
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -428,6 +428,23 @@
         ]
     };
 
+    // Unlock scroll only when the page really locked it, and never while a video is fullscreen (YouTube needs overflow:hidden there)
+    const savedOverflow = new Map();
+    const unlockScroll = () => {
+        if (document.fullscreenElement) return;
+        [document.documentElement, document.body].forEach(el => {
+            if (!el?.style || savedOverflow.has(el)) return;
+            if (!/hidden/.test(window.getComputedStyle(el).overflow || '')) return;
+            savedOverflow.set(el, el.style.overflow);
+            el.style.overflow = 'auto';
+        });
+    };
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) return;
+        savedOverflow.forEach((prev, el) => { el.style.overflow = prev; });
+        savedOverflow.clear();
+    });
+
     const tech = {
         fixUI: () => {
             ['no-scroll', 'blocked', 'adblock-active', 'tp-modal-open'].forEach(cls => {
@@ -479,8 +496,7 @@
                 set('z-index', '-9999');
             }
             set('pointer-events', 'none');
-            if (document.documentElement?.style) document.documentElement.style.overflow = 'auto';
-            if (document.body?.style) document.body.style.overflow = 'auto';
+            unlockScroll();
         }
     };
 
