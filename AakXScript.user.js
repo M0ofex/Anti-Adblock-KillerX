@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.7.4
+// @version      4.7.5
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -297,10 +297,19 @@
             adblock: false,
             adblock2: false,
             turnoff: true,
+            canCheckAds: true,
+            canABP: true,
+            ads_loaded: true,
+            adBlockDetected: noop,
             blockAdBlock: babStub,
             fuckAdBlock: babStub,
             sniffAdBlock: babStub
         });
+        window._sp_ = window._sp_ || {};
+        window._sp_.config = window._sp_.config || {};
+        if (!window._sp_.config.content_control_callback) {
+            window._sp_.config.content_control_callback = noop;
+        }
     } catch (e) {
         log('Global bait assign failed:', e.message);
     }
@@ -312,7 +321,8 @@
             '.tp-modal', '.tp-backdrop',
             '.ignielAdBlock', '.adblock-outer', '.adblock-inner',
             '.adblock-modal', '.adblock-overlay', '.adblock-backdrop', '.adblock-popup',
-            '#adblock-overlay', '#paywall', '.paywall-modal'
+            '#adblock-overlay', '#paywall', '.paywall-modal',
+            '#anti_adblock', '#ad_blocking', '#adbocker_alt'
         ],
         keys: [
             'adblock', 'ad blocker', 'ad-blocker', 'whitelist',
