@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.7.1
+// @version      4.7.2
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -328,6 +328,7 @@
         },
         isEvil: (el) => {
             if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement || el.closest?.('#aak-root, [data-aak-nuked]')) return false;
+            if (/^(NAV|HEADER|ASIDE)$/.test(el.tagName)) return false;
             const isOpenDialog = el.tagName === 'DIALOG' && el.hasAttribute?.('open');
             const style = window.getComputedStyle(el);
             if (!isOpenDialog) {
@@ -373,7 +374,7 @@
     };
 
     const scan = (root) => {
-        if (!root || root.nodeType !== 1 || root.closest?.('#aak-root, [data-aak-nuked]')) return;
+        if (!root || (root.nodeType !== 1 && root.nodeType !== 11) || root.closest?.('#aak-root, [data-aak-nuked]')) return;
 
         // A. Static + Learned Selectors
         const learned = Array.isArray(learnedMap[host]) ? learnedMap[host] : [];
@@ -386,6 +387,7 @@
 
         // B. Text Heuristics (Targeting Arabic & English Keywords + randomized-ID overlays like Aternos)
         root.querySelectorAll?.('*').forEach(el => {
+            if (el.shadowRoot && !el.closest?.('#aak-root, [data-aak-nuked]')) scan(el.shadowRoot);
             if (el.children.length <= 1 && !/^(SCRIPT|STYLE|SVG|NOSCRIPT|BODY|HTML)$/.test(el.tagName)) {
                 const text = (el.textContent || '').toLowerCase().trim();
                 if (text === 'continue with adblocker anyway' && typeof el.click === 'function') {
@@ -410,6 +412,7 @@
             }
         });
 
+        if (root.shadowRoot) scan(root.shadowRoot);
         if (tech.isEvil(root)) tech.nuke(root, true);
     };
 

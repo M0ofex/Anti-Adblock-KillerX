@@ -19,43 +19,50 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
     };
     const classSet = makeClassList(['no-scroll', 'blocked']);
 
-    const makeEl = (spec) => ({
-        nodeType: 1,
-        tagName: (spec.tagName || 'DIV').toUpperCase(),
-        id: spec.id || '',
-        className: spec.className || '',
-        classList: makeClassList((spec.className || '').split(/\s+/).filter(Boolean)),
-        innerText: spec.innerText || '',
-        textContent: spec.innerText || '',
-        click: spec.click,
-        children: spec.children || [],
-        parentElement: spec.parentElement || null,
-        _style: spec._style,
-        style: {},
-        attrs: {},
-        hasAttribute(a) { return a in this.attrs; },
-        close() { this.closed = true; },
-        setAttribute(k, v) { this.attrs[k] = v; if (k === 'data-aak-nuked') removed.push(this); },
-        remove() { removed.push(this); },
-        closest(sel) {
-            if (sel.includes('#aak-root') && this.id === 'aak-root') return this;
-            if (spec.closestMatch && sel.includes(spec.closestMatch)) return this;
-            return null;
-        },
-        getBoundingClientRect() { return spec.rect || { width: 800, height: 600 }; },
-        querySelectorAll(sel) {
-            return elObjs.filter(el => {
-                if (sel === '*') return true;
-                return sel.split(',').some(s => {
-                    s = s.trim();
-                    if (s === 'dialog.adblock') return el.tagName === 'DIALOG' && el.classList.has('adblock');
-                    if (s.startsWith('.')) return el.classList.has(s.slice(1));
-                    if (s.startsWith('#')) return el.id === s.slice(1);
-                    return el.tagName === s.toUpperCase();
-                });
-            });
-        }
+    const matchQuery = (list, sel) => list.filter(el => {
+        if (sel === '*') return true;
+        return sel.split(',').some(s => {
+            s = s.trim();
+            if (s === 'dialog.adblock') return el.tagName === 'DIALOG' && el.classList.has('adblock');
+            if (s.startsWith('.')) return el.classList.has(s.slice(1));
+            if (s.startsWith('#')) return el.id === s.slice(1);
+            return el.tagName === s.toUpperCase();
+        });
     });
+
+    const makeEl = (spec) => {
+        const shadowElObjs = spec.shadowRoot ? spec.shadowRoot.map(makeEl) : null;
+        return {
+            nodeType: 1,
+            tagName: (spec.tagName || 'DIV').toUpperCase(),
+            id: spec.id || '',
+            className: spec.className || '',
+            classList: makeClassList((spec.className || '').split(/\s+/).filter(Boolean)),
+            innerText: spec.innerText || '',
+            textContent: spec.innerText || '',
+            click: spec.click,
+            children: spec.children || [],
+            parentElement: spec.parentElement || null,
+            _style: spec._style,
+            style: {},
+            attrs: {},
+            shadowRoot: shadowElObjs ? {
+                nodeType: 11,
+                querySelectorAll: (sel) => matchQuery(shadowElObjs, sel)
+            } : null,
+            hasAttribute(a) { return a in this.attrs; },
+            close() { this.closed = true; },
+            setAttribute(k, v) { this.attrs[k] = v; if (k === 'data-aak-nuked') removed.push(this); },
+            remove() { removed.push(this); },
+            closest(sel) {
+                if (sel.includes('#aak-root') && this.id === 'aak-root') return this;
+                if (spec.closestMatch && sel.includes(spec.closestMatch)) return this;
+                return null;
+            },
+            getBoundingClientRect() { return spec.rect || { width: 800, height: 600 }; },
+            querySelectorAll(sel) { return matchQuery(elObjs, sel); }
+        };
+    };
 
     const elObjs = elements.map(makeEl);
     const bodyEl = {
@@ -184,6 +191,67 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
     const wl = runScript({ store: { aak_whitelist: ['safe.test'] }, host: 'safe.test' });
     assert.equal(wl.addedStyles.length, 0, 'Whitelisted site should not inject bypass CSS');
     assert.ok(wl.bodyEl.appended.some(n => n.id === 'aak-root'), 'Dashboard should still mount when whitelisted');
+}
+
+// 5. Open Shadow DOM traversal
+{
+    const shadowOverlayParent = {
+        nodeType: 1, tagName: 'DIV', id: 'shadow-fixed', className: '', classList: new Set(),
+        textContent: 'You are using an adblocker!', _style: { position: 'fixed', zIndex: '5000' },
+        rect: { width: 900, height: 700 }, children: [{}], attrs: {}, style: {},
+        setAttribute(k, v) { this.attrs[k] = v; if (k === 'data-aak-nuked') this.wasRemoved = true; },
+        remove() { this.wasRemoved = true; },
+        closest() { return null; },
+        getBoundingClientRect() { return this.rect; }
+    };
+    const { removed } = runScript({
+        host: 'shadow.test',
+        elements: [
+            {
+                tagName: 'DIV',
+                id: 'shadow-host',
+                children: [{}, {}],
+                shadowRoot: [
+                    { className: 'fc-ab-root', innerText: 'Please disable adblock' },
+                    { tagName: 'SPAN', innerText: 'You are using an adblocker!', parentElement: shadowOverlayParent }
+                ]
+            }
+        ]
+    });
+    assert.ok(removed.some(e => e.classList.has('fc-ab-root')), 'Should nuke .fc-ab-root inside open shadowRoot');
+    assert.equal(shadowOverlayParent.wasRemoved, true, 'Should nuke fixed overlay inside open shadowRoot via heuristic');
+}
+
+// 6. Strict Mode excludes NAV, HEADER, and ASIDE in tech.isEvil
+{
+    const makeSemanticParent = (tagName, id) => ({
+        nodeType: 1, tagName, id, className: '', classList: new Set(),
+        textContent: 'Please disable adblock', _style: { position: 'fixed', zIndex: '2000' },
+        rect: { width: 1000, height: 80 }, children: [{}], attrs: {}, style: {},
+        setAttribute(k, v) { this.attrs[k] = v; if (k === 'data-aak-nuked') this.wasRemoved = true; },
+        remove() { this.wasRemoved = true; },
+        closest() { return null; },
+        getBoundingClientRect() { return this.rect; }
+    });
+    const navEl = makeSemanticParent('NAV', 'site-nav');
+    const headerEl = makeSemanticParent('HEADER', 'site-header');
+    const asideEl = makeSemanticParent('ASIDE', 'site-aside');
+    const divEl = makeSemanticParent('DIV', 'evil-div');
+
+    runScript({
+        store: { aak_strict: true },
+        host: 'strict.test',
+        elements: [
+            { tagName: 'SPAN', innerText: 'Please disable adblock', parentElement: navEl },
+            { tagName: 'SPAN', innerText: 'Please disable adblock', parentElement: headerEl },
+            { tagName: 'SPAN', innerText: 'Please disable adblock', parentElement: asideEl },
+            { tagName: 'SPAN', innerText: 'Please disable adblock', parentElement: divEl }
+        ]
+    });
+    assert.notEqual(navEl.wasRemoved, true, 'Strict Mode should not nuke NAV');
+    assert.notEqual(headerEl.wasRemoved, true, 'Strict Mode should not nuke HEADER');
+    assert.notEqual(asideEl.wasRemoved, true, 'Strict Mode should not nuke ASIDE');
+    assert.equal(divEl.wasRemoved, true, 'Strict Mode should still nuke fixed DIV overlay');
 }
 
 console.log('All Anti-Adblock Elite X tests passed.');
