@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.7.0
+// @version      4.7.1
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -255,9 +255,8 @@
                 if (btn) {
                     log('Clicking native continue button on', host);
                     btn.click();
-                } else if (tries >= 20) {
-                    clearInterval(timer);
                 }
+                if (tries >= 20) clearInterval(timer);
             }, 500);
         };
         document.readyState === 'loading'

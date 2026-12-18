@@ -187,3 +187,4 @@ function runScript({ store = {}, host = 'example.com', elements = [] } = {}) {
 }
 
 console.log('All Anti-Adblock Elite X tests passed.');
+process.exit(0);
