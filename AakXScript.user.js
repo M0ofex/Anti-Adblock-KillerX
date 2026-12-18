@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.8.1
+// @version      4.8.2
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -325,16 +325,6 @@
         try {
             const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
             const OrigProxy = pageWin.Proxy;
-            const OrigPush = pageWin.Array?.prototype?.push;
-            if (OrigPush) {
-                // Detector code arrives as data:text/javascript; block its array pushes so it never reports adblock
-                pageWin.Array.prototype.push = function(...args) {
-                    try { throw new Error(); } catch (e) {
-                        if (e.stack && e.stack.includes('data:text/javascript')) throw new Error();
-                        return OrigPush.apply(this, args);
-                    }
-                };
-            }
             if (OrigProxy) {
                 pageWin.Proxy = function(target, handler) {
                     try {
@@ -350,8 +340,25 @@
         const tryContinue = () => {
             injectDashboard();
             let tries = 0;
+            let hidden = 0;
             const timer = setInterval(() => {
                 tries++;
+                // Hide (never remove) only the full-screen adblock wall: fixed + inline z-index + adblock text
+                if (hidden < 5) {
+                    [...document.querySelectorAll('div')].forEach(el => {
+                        const s = el.style;
+                        if (!s || !s.zIndex || s.position !== 'fixed' || el.hasAttribute?.('data-aak-nuked')) return;
+                        if (!(el.textContent || '').toLowerCase().includes('you are using an adblocker')) return;
+                        el.setAttribute('data-aak-nuked', '1');
+                        s.setProperty('pointer-events', 'none', 'important');
+                        s.setProperty('opacity', '0', 'important');
+                        s.setProperty('z-index', '-9999', 'important');
+                        if (document.documentElement?.style) document.documentElement.style.overflow = 'auto';
+                        if (document.body?.style) document.body.style.overflow = 'auto';
+                        hidden++;
+                        log('Hid Aternos adblock wall');
+                    });
+                }
                 const btn = [...document.querySelectorAll('div, button, a')].find(
                     el => el.children.length <= 1 && (el.textContent || '').trim().toLowerCase() === 'continue with adblocker anyway'
                 );
