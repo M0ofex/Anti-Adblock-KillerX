@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.8.5
+// @version      4.8.6
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -447,6 +447,7 @@
 
     const tech = {
         fixUI: () => {
+            if (document.fullscreenElement) return;
             ['no-scroll', 'blocked', 'adblock-active', 'tp-modal-open'].forEach(cls => {
                 if (document.documentElement?.classList.contains(cls)) document.documentElement.classList.remove(cls);
                 if (document.body?.classList.contains(cls)) document.body.classList.remove(cls);
@@ -496,6 +497,7 @@
                 set('z-index', '-9999');
             }
             set('pointer-events', 'none');
+            tech.fixUI();
             unlockScroll();
         }
     };
@@ -554,7 +556,6 @@
         if (!pendingNodes.size || scanTimer) return;
         scanTimer = setTimeout(() => {
             scanTimer = null;
-            tech.fixUI();
             const batch = [...pendingNodes];
             pendingNodes.clear();
             batch.forEach(scan);
@@ -562,7 +563,6 @@
     });
 
     const init = () => {
-        tech.fixUI();
         if (document.body) scan(document.body);
         observer.observe(document.documentElement, { childList: true, subtree: true });
         injectDashboard();
