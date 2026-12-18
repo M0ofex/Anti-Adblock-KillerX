@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.7.5
+// @version      4.7.6
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -11,6 +11,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_info
 // @grant        unsafeWindow
 // @run-at       document-start
 // @updateURL    https://raw.githubusercontent.com/M0ofex/Anti-Adblock-KillerX/main/AakXScript.user.js
@@ -188,7 +189,7 @@
     if (host === 'm0ofex.github.io' || host === 'localhost' || host === '127.0.0.1') {
         const sendState = () => window.postMessage({
             type: 'AAK_STATE',
-            version: '4.7.0',
+            version: (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '4.7.6',
             settings: {
                 enabled: GM_getValue('aak_enabled', true),
                 spoof: GM_getValue('aak_spoof', true),
