@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Anti-AdblockElite X
-// @version      4.7.2
+// @version      4.7.3
 // @namespace    https://github.com/M0ofex/Anti-Adblock-KillerX
 // @description  Heuristic bypass for adblock detectors and soft paywalls with per-site learning.
 // @author       Mofex_
@@ -305,7 +305,7 @@
     const DB = {
         selectors: [
             'dialog.adblock', '#adblock-message', '.adblock-message',
-            '.fc-ab-root', '.fc-dialog-overlay',
+            '.fc-ab-root', '.fc-ab-dialog', '.fc-dialog-overlay',
             '.tp-modal', '.tp-backdrop',
             '.ignielAdBlock', '.adblock-outer', '.adblock-inner',
             '.adblock-modal', '.adblock-overlay', '.adblock-backdrop', '.adblock-popup',
@@ -442,7 +442,7 @@
     };
 
     GM_addStyle(`
-        [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"], dialog.adblock, #adblock-message, .fc-ab-root, .tp-modal, .tp-backdrop {
+        [class*="igniel"], [class*="AdBlock"], [id*="AdBlock"], dialog.adblock, #adblock-message, .fc-ab-root, .fc-ab-dialog, .tp-modal, .tp-backdrop {
             display: none !important;
             visibility: hidden !important;
             pointer-events: none !important;

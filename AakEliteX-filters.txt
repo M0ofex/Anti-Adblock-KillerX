@@ -3,9 +3,9 @@
 ! Expires: 1 days
 ! Homepage: https://github.com/M0ofex/Anti-Adblock-KillerX
 ! Description: anti-adblock removal
-! Version: 3.2.1
-! Last updated: 2026-12-17
-! Rules: 92 (generic + framework + site-specific)
+! Version: 3.2.2
+! Last updated: 2026-12-18
+! Rules: 93 (generic + framework + site-specific)
 
 ! Generic Filters
 ##[class^="ab-"], [class*=" ab-"]
@@ -101,6 +101,7 @@ stackoverflow.com##.adblock-prompt
 ##dialog.adblock
 ###adblock-message
 ##.fc-ab-root
+##.fc-ab-dialog
 ##.fc-dialog-overlay
 ##.tp-modal
 ##.tp-backdrop
